@@ -37,3 +37,10 @@ yarn-error.log*
 *~
 .vercel
 .env.local.save
+
+# SSH keys and other private keys (never commit)
+ssh-keygen*
+id_rsa*
+id_ed25519*
+id_ecdsa*
+*.key
