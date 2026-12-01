@@ -75,8 +75,8 @@ export const SIZES: Record<SizeChart, string[]> = {
   baby: ['Newborn', '0-3M', '3-6M', '6-12M', '12-18M', '18-24M'],
 }
 
-/** Flat shipping charge per order, in cents (US only). Placeholder: confirm before going live. */
-export const SHIPPING_FLAT_RATE = 600
+/** Flat shipping charge per order, in cents (US only). */
+export const SHIPPING_FLAT_RATE = 700
 
 /** Personalization text: starts with a letter; letters, spaces, apostrophes, periods and hyphens; up to 20 characters. */
 export const PERSONALIZATION_PATTERN = /^[A-Za-z][A-Za-z .'-]{0,19}$/

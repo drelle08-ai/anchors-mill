@@ -143,7 +143,7 @@ Prices are written in two places that must stay in sync: the cards and print-loc
 - **Footer social links** (Instagram, Twitter) point to `#` placeholders.
 - **Sweatshirts and babies photos** are samples; real photos are still to come.
 - **Design portal** (`/auth/login`, `/dashboard`, Prisma, NextAuth) is left over from earlier work and isn't linked from the site. It needs `DATABASE_URL` and `NEXTAUTH_SECRET` to work.
-- **Shop before going live:** confirm prices and shipping, switch to live Stripe keys, add the webhook endpoint in Stripe, and decide on Georgia sales tax (Stripe Tax needs a registration first).
+- **Shop before going live:** confirm product prices, switch to live Stripe keys and add the webhook endpoint in Stripe. Shipping is a $7 flat rate. No sales tax is collected for now (owners' decision, Dec 2026); revisit later (Stripe Tax needs a registration first).
 - **README.md** is out of date (describes an old rose/gold e-commerce design).
 
 ## Working on the Site
