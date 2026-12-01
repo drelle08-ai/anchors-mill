@@ -111,7 +111,7 @@ The Pricing page and calculator use these prices (per piece, front print include
 
 | Item | Price |
 |------|-------|
-| T-shirt, quarter front (chest) | $22 |
+| T-shirt, quarter front (chest) | $20 |
 | T-shirt, full front | $25 |
 | Long sleeve | $28 |
 | Hoodie | $35 |

@@ -4,7 +4,7 @@ import { PriceCalculator } from '@/components/PriceCalculator'
 
 export const metadata = {
   title: "Pricing - Anchor's Mill",
-  description: 'Custom shirts for your event, priced per piece. Front prints from $22, with back and sleeve add-ons.',
+  description: 'Custom shirts for your event, priced per piece. Front prints from $20, with back and sleeve add-ons.',
 }
 
 const ROSE = '#BE185D'
@@ -14,10 +14,10 @@ const CARDS = [
   {
     title: 'T-shirts',
     label: 'Custom design',
-    price: 'from $22',
+    price: 'from $20',
     unit: 'per shirt',
     lines: [
-      { label: 'Quarter front (chest)', value: '$22' },
+      { label: 'Quarter front (chest)', value: '$20' },
       { label: 'Full front', value: '$25' },
     ],
     highlight: true,
@@ -123,7 +123,7 @@ export default function PricingPage() {
             </div>
             <ol className="lg:col-span-5 space-y-6">
               {[
-                { n: 1, t: 'Quarter front', d: 'Small print on the chest', p: '$22' },
+                { n: 1, t: 'Quarter front', d: 'Small print on the chest', p: '$20' },
                 { n: 2, t: 'Full front', d: 'Large print across the chest', p: '$25' },
                 { n: 3, t: 'Back', d: 'Names, dates or a big design', p: '+$5' },
                 { n: 4, t: 'Sleeve', d: 'A small mark on the sleeve', p: '+$2' },

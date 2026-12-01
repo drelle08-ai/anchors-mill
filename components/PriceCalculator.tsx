@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 
-const BASE = { quarter: 22, full: 25, long: 28, hoodie: 35 }
+const BASE = { quarter: 20, full: 25, long: 28, hoodie: 35 }
 const BACK = 5
 const SLEEVE = 2
 
@@ -44,7 +44,7 @@ export function PriceCalculator() {
           <fieldset>
             <legend className="text-xs font-semibold uppercase tracking-[0.2em] mb-3">Front print</legend>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" className={option(front === 'quarter')} onClick={() => setFront('quarter')}>Quarter front · $22</button>
+              <button type="button" className={option(front === 'quarter')} onClick={() => setFront('quarter')}>Quarter front · $20</button>
               <button type="button" className={option(front === 'full')} onClick={() => setFront('full')}>Full front · $25</button>
             </div>
           </fieldset>
@@ -77,7 +77,7 @@ export function PriceCalculator() {
           <p className="mt-2 text-6xl font-bold text-[#BE185D]">{money(perPiece)}</p>
           <p className="mt-8 text-xs font-semibold uppercase tracking-[0.2em] text-white/70">Total for {quantity}</p>
           <p className="mt-2 text-4xl font-bold">{money(total)}</p>
-          <p className="mt-6 text-sm text-white/70">Example: 24 T-shirts with a quarter front = $22 each, $528 total.</p>
+          <p className="mt-6 text-sm text-white/70">Example: 24 T-shirts with a quarter front = $20 each, $480 total.</p>
         </div>
         <div className="space-y-4">
           <p className="text-xs text-white/60">An estimate to help you plan. Your final price is on your quote.</p>
