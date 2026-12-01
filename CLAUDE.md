@@ -2,275 +2,170 @@
 
 ## Project Overview
 
-Anchor's Mill is a brand and marketing website for a Georgia-based t-shirt and clothing brand. The site is for brand awareness only: it does NOT sell products or take orders on-site. It features a dark charcoal aesthetic with bold khaki accents, a design gallery, brand story, and newsletter sign-up.
+Anchor's Mill is a Georgia-based apparel brand. This site is a brand and marketing site: it shows the collections, explains event/custom-shirt pricing, and collects interest through a "Connect" section. It does not take orders or payments on the main branch.
 
-**Scope change:** Purchasing (shop, cart, wishlist, custom DTF order form, Printify/Gelato print-on-demand catalog) was removed. `/shop` redirects to `/` (see next.config.js). Sections below that describe the shop, Gelato, or product pricing are historical.
+**Live site:** https://www.anchorsmillclothing.com
+**Repo:** `drelle08-ai/anchors-mill` (SSH remote `git@github.com:drelle08-ai/anchors-mill.git`)
 
-**Live Site:** https://www.anchorsmillclothing.com
+**Work in progress elsewhere:** a shopping cart and Stripe checkout are being built on the `stripe-checkout` branch by the other owner. Do not edit that branch, and do not add or change cart, checkout, payment or Stripe code unless both owners have agreed to it.
 
 ## Technology Stack
 
-- **Framework:** Next.js 14.2.35 (React 18)
+- **Framework:** Next.js 14 (App Router, React 18)
 - **Language:** TypeScript
-- **Styling:** Tailwind CSS 3.4.3
-- **Hosting:** Vercel
-- **Domain:** Registered through Vercel
-- **Icons:** Lucide React
+- **Styling:** Tailwind CSS 3
+- **Hosting:** Vercel (domain registered through Vercel)
+- **Fonts:** Google Fonts, loaded in `app/globals.css`
+- **Design portal (legacy):** NextAuth v5 + Prisma/PostgreSQL (see "Design portal" below)
+
+## Pages
+
+| Route | File | What it is |
+|-------|------|------------|
+| `/` | `app/page.tsx` | Homepage: Hero, Collections, About ("Our story"), Newsletter/Connect (`#contact`), Footer |
+| `/collections/tshirts` | `app/collections/[slug]/page.tsx` | T-Shirts collection |
+| `/collections/hoodies` | same | Hoodies collection |
+| `/collections/sweatshirts` | same | Sweatshirts collection |
+| `/collections/babies` | same | Infants & Babies collection |
+| `/pricing` | `app/pricing/page.tsx` | Event/custom-shirt pricing, print-location guide and price calculator |
+| `/auth/login`, `/auth/error` | `app/auth/...` | Design-portal login, left over from earlier work |
+| `/dashboard/...` | `app/dashboard/...` | Design-portal dashboard (behind login) |
+| `/shop` | `next.config.js` | Permanently redirects to `/` |
+
+Collection pages are generated from `lib/products.ts` via `generateStaticParams`, so adding a category there creates its page automatically.
 
 ## Project Structure
 
 ```
 anchors-mill-2.0/
 ├── app/
-│   ├── layout.tsx          # Root layout with metadata
-│   ├── page.tsx            # Homepage
-│   ├── shop/
-│   │   └── page.tsx        # Shop page with toggle tabs
-│   └── globals.css         # Global styles, animations, accessibility
+│   ├── layout.tsx              # Root layout, site metadata, theme color
+│   ├── page.tsx                # Homepage
+│   ├── globals.css             # Font imports, base type styles, focus + reduced-motion rules
+│   ├── collections/[slug]/     # One page per category in lib/products.ts
+│   ├── pricing/page.tsx        # Pricing page (own black/rose palette)
+│   ├── auth/                   # Design-portal login + error pages
+│   ├── dashboard/              # Design-portal dashboard (protected by middleware.ts)
+│   ├── api/                    # NextAuth route, design-portal project API, test route
+│   └── error.tsx
 ├── components/
-│   ├── Header.tsx          # Navigation & logo
-│   ├── Hero.tsx            # Hero section with large serif typography
-│   ├── Logo.tsx            # Modern anchor logo SVG
-│   ├── ProductCard.tsx     # Product card with wishlist
-│   ├── FeaturedProducts.tsx
-│   ├── About.tsx
-│   ├── Testimonials.tsx
-│   ├── Newsletter.tsx
-│   ├── Footer.tsx
-│   ├── ShopTabs.tsx        # Toggle between Custom DTF and POD
-│   ├── CustomDTF.tsx       # Custom design request section
-│   └── PrintOnDemand.tsx   # POD section (Printify ready)
-├── tailwind.config.ts      # Design tokens & custom config
-├── tsconfig.json           # TypeScript configuration
-├── next.config.js          # Next.js configuration
-├── package.json            # Dependencies
-├── vercel.json             # Vercel deployment configuration
-└── README.md
+│   ├── Header.tsx              # Sticky nav: Collections, Pricing, Our story, Connect
+│   ├── Logo.tsx                # Kaushan Script wordmark (tone="light" for dark backgrounds)
+│   ├── Hero.tsx                # Full-height charcoal hero
+│   ├── Collections.tsx         # Photo cards for each category, built from lib/products.ts
+│   ├── About.tsx               # "Our story" section (#about)
+│   ├── Newsletter.tsx          # Newsletter/Connect section (#contact)
+│   ├── PriceCalculator.tsx     # Interactive estimate on /pricing
+│   ├── Providers.tsx           # NextAuth SessionProvider
+│   └── Footer.tsx
+├── lib/
+│   ├── products.ts             # Categories and products (single source of truth)
+│   ├── auth.ts                 # NextAuth config (design portal)
+│   └── db.ts                   # Prisma client
+├── prisma/                     # Database schema + migrations (design portal)
+├── public/products/            # Product photos served by the site
+├── middleware.ts               # Protects /dashboard/*
+├── tailwind.config.ts          # Colors, fonts, animations
+└── next.config.js              # /shop redirect
 ```
 
 ## Design System
 
-**Color Palette:**
-- **Primary:** Dark Charcoal (#1A1A1A)
-- **Accent:** Bold Khaki (#C19A6B)
-- **Secondary:** Dark Khaki (#8B8062)
-- **Background:** Light Khaki (#F9F6F0)
-- **Text:** Light primary colors on dark background
+**Main site palette** (defined in `tailwind.config.ts`):
+- **White** background
+- **Charcoal** `#2B2F36` (`charcoal`) for text, dark sections and the footer
+- **Cobalt** `#0047AB` (`cobalt`) for accents and eyebrow labels; `cobalt-light` `#7FA6F5` on dark backgrounds; `cobalt-dark` `#003A8C`
+- **Mist** `#F2F4F7` (`mist`) for image placeholders
+
+**Pricing page palette:** only black `#161214` and rose `#BE185D`, per the owner's spec. These are set as constants (`INK`, `ROSE`) in `app/pricing/page.tsx` and used in `components/PriceCalculator.tsx`. Don't bring cobalt into the Pricing page.
 
 **Typography:**
-- **Headings:** Cormorant (serif) - elegant, luxury feel
-- **Body:** Montserrat (sans-serif) - modern, clean
+- **Headings:** Space Grotesk (`font-display`); `h1`-`h6` use it by default via `globals.css`
+- **Body:** Inter (`font-sans`)
+- **Wordmark:** Kaushan Script (`font-script`), used only by `Logo.tsx`
 
-**Style:** Neobrutalism + Exaggerated Minimalism
-- Bold borders and high contrast
-- Large, statement-making typography
-- Minimal decoration, maximum impact
+**Style notes:**
+- Clean, editorial layout: generous whitespace, square corners, thin borders
+- Small uppercase labels with wide letter-spacing (`text-[11px] uppercase tracking-[0.22em]`) for nav, buttons and eyebrows
+- Outline buttons that fill on hover
+- Animations respect `prefers-reduced-motion`; focus states are defined in `globals.css`
 
-**Animations:**
-- fadeIn (0.5s ease-in-out)
-- slideUp (0.5s ease-out)
-- scaleIn (0.3s ease-out)
-- All animations respect `prefers-reduced-motion`
+## Products & Photos
 
-## Key Features
+All collection data lives in `lib/products.ts` in the `CATEGORIES` array. Each category has:
+- `slug`: the URL part (`/collections/<slug>`)
+- `name`, `blurb` (homepage card), `intro` (collection page)
+- `cover`: image for the homepage card
+- `products`: list of `{ id, name, image }`
 
-### Homepage
-- **Hero Section:** Large serif typography "Bold Minimal Luxury" with product image
-- **About Section:** Brand story with stats
-- **Testimonials:** Customer social proof
-- **Newsletter:** Email signup with gradient background
-- **Footer:** Links and social media
+Products have no prices or buy buttons on the collection pages.
 
-### Shop Page (Toggle Tabs)
+**Photos:**
+- New photos go in `public/products/` and are referenced as `/products/<file>` (for example `/products/tshirt-blah.webp`). Use `.webp` and descriptive names like `<category>-<design>.webp`.
+- Some older images are still loaded from the old Squarespace site (`images.squarespace-cdn.com`, the `SQ` constant). Replace these with local files over time.
+- The Sweatshirts and Infants & Babies collections only have sample photos so far.
 
-**Custom DTF Section:**
-- Portfolio gallery of existing designs
-- Custom design request form
-- Fields: name, email, description, quantity, budget
-- Form submission handling
+## Pricing
 
-**Print-on-Demand Section:**
-- Product grid with pricing structure
-- Placeholder products (ready for Printify API integration)
-- Add to cart / Wishlist functionality
-- Integration notes showing readiness for Printify
+The Pricing page and calculator use these prices (per piece, front print included):
 
-### Responsive Design
-- Mobile-first (375px → 1440px+)
-- Responsive images with lazy loading
-- Touch targets minimum 44×44px
-- Smooth animations that respect motion preferences
+| Item | Price |
+|------|-------|
+| T-shirt, quarter front (chest) | $22 |
+| T-shirt, full front | $25 |
+| Long sleeve | $28 |
+| Hoodie | $35 |
+| Back print add-on | +$5 |
+| Sleeve print add-on | +$2 |
 
-## Deployment
+Prices are written in two places that must stay in sync: the cards and print-location list in `app/pricing/page.tsx`, and the `BASE`, `BACK` and `SLEEVE` constants in `components/PriceCalculator.tsx`.
 
-### Live Environment
-- **Host:** Vercel
-- **Domain:** www.anchorsmillclothing.com
-- **Automatic deploys:** Triggered on push to main branch
+## Open Items
 
-### Deploy New Changes
+- **"Request a quote" / "Connect" buttons** link to `/#contact`, which is the newsletter section. There is no quote form yet. Ask the owners whether they want a form or an email address before building one.
+- **Newsletter form** only shows a "Joined" confirmation; it doesn't send the email anywhere yet.
+- **Footer social links** (Instagram, Twitter) point to `#` placeholders.
+- **Sweatshirts and babies photos** are samples; real photos are still to come.
+- **Design portal** (`/auth/login`, `/dashboard`, Prisma, NextAuth) is left over from earlier work and isn't linked from the site. It needs `DATABASE_URL` and `NEXTAUTH_SECRET` to work.
+- **Unused dependency:** `gelato-api` is still in `package.json`, but no code uses it.
+- **README.md** is out of date (describes an old rose/gold e-commerce design).
 
-1. **Make code changes locally**
+## Working on the Site
+
+### Git workflow
+Two owners work on this site in separate chats, so:
+1. At the start of each session run `git status`, `git branch` and `git fetch`. If there are uncommitted changes you didn't make, stop and ask; they may be the other owner's work.
+2. Switch to an up-to-date `main` (`git switch main && git pull`), then create a new branch for each change, named for what it does (for example `update-hoodie-photos`). Never commit directly to `main`.
+3. Make the change, run `npm run build`, and only commit if it passes.
+4. Push the branch. Vercel builds a **preview** deploy for every branch other than `main`.
+5. **Ask before merging into `main`.** Pushing to `main` triggers a **production** deploy to the live site.
+6. Don't delete, rename or force-push branches you didn't create, and don't rewrite git history. If a pull or merge reports a conflict, stop and explain it before resolving it.
+
+### Commands
 ```bash
-cd /Users/drelle/Desktop/Claude\'s\ Folder/anchors-mill-2.0
+npm install      # install dependencies (also runs prisma generate)
+npm run dev      # local dev server at http://localhost:3000
+npm run build    # production build; must pass before committing
 ```
 
-2. **Test locally (optional but recommended)**
-```bash
-npm run dev
-# Visit http://localhost:3000 to test
-```
+## Security
 
-3. **Commit and push to GitHub**
-```bash
-git add .
-git commit -m "Your descriptive commit message"
-git push origin main
-```
-
-4. **Vercel auto-deploys** - Watch at vercel.com/Vondrelle's projects/anchors-mill
-
-### Build Command
-```bash
-npm run build
-```
-
-### Dev Server
-```bash
-npm run dev
-```
-
-## Git Workflow
-
-**Repository:** https://github.com/drelle08-ai/anchors-mill
-
-**Authentication:** SSH key configured locally
-
-**Branch:** main (production branch)
-
-**Standard workflow:**
-1. Make changes locally
-2. Test with `npm run dev`
-3. Commit with descriptive message
-4. Push to origin main
-5. Vercel auto-deploys
-
-## Environment Variables
-
-
-## Accessibility
-
-✅ WCAG AAA Compliance
-- Color contrast 4.5:1+ (WCAG AA/AAA)
-- Focus states on all interactive elements (2px khaki outline)
-- Semantic HTML structure
-- Keyboard navigation support
-- Respects `prefers-reduced-motion`
-- Alt text for images
-- Screen reader friendly
-
-## Content
-
-### Products
-Featured products are stored in `components/FeaturedProducts.tsx`. Update the `FEATURED_PRODUCTS` array to add/modify products.
-
-**Product fields:**
-- id: unique identifier
-- name: product display name
-- price: USD price
-- image: image URL (from Squarespace CDN)
-- badge: (optional) "bestseller", "new", "limited"
-- rating: star rating (1-5)
-- reviews: number of reviews
-
-### Images
-All product images currently use URLs from:
-- `images.squarespace-cdn.com` (from old Anchor's Mill website)
-- `images.unsplash.com` (placeholder images)
-
-## Future Enhancements
-
-### Gelato Integration (Live)
-✅ **Active Gelato API integration:**
-- Real-time product catalog fetching
-- Automatic 150% markup pricing
-- Error handling and loading states
-
-**Next phase:**
-1. Implement shopping cart with order creation
-2. Connect Gelato order API for checkout
-3. Add order tracking and status updates
-4. Test full end-to-end fulfillment flow
-
-### E-Commerce
-- Real shopping cart implementation
-- Checkout flow
-- Payment processing (Stripe/PayPal)
-- Order management
-- Inventory tracking
-
-### Custom DTF
-- Form submission to email/database
-- Quote generation
-- Design portfolio expansion
-- Customer project gallery
+- Never commit secrets. API keys and other secrets live only in `.env.local` (gitignored) or in Vercel environment variables.
+- `.gitignore` also blocks SSH/private key files (`id_rsa*`, `id_ed25519*`, `*.key`, `*.pem`, etc.). Keys were committed by accident in the past and removed.
+- Don't change Vercel, GitHub or Stripe account settings from code or the CLI; give the owners the steps instead.
 
 ## Troubleshooting
 
-### Build fails locally
+**Build fails locally**
 ```bash
-rm -rf node_modules package-lock.json
+rm -rf node_modules
 npm install
 npm run build
 ```
 
-### Port 3000 already in use
+**Port 3000 already in use**
 ```bash
 npm run dev -- -p 3001
-# or kill the process using port 3000
-lsof -i :3000
-kill -9 <PID>
 ```
 
-### Vercel deployment fails
-- Check build logs at vercel.com
-- Ensure all commits are pushed: `git log -1`
-- Verify no TypeScript errors: `npm run build`
-- Clear Vercel build cache and redeploy
-
-### SSL certificate warning
-New domains take 5-15 minutes for SSL to be issued. Wait and try again.
-
-## Key Files to Know
-
-| File | Purpose |
-|------|---------|
-| `app/layout.tsx` | Root layout, metadata, fonts |
-| `app/globals.css` | Global styles, animations, accessibility rules |
-| `tailwind.config.ts` | Color tokens, animation definitions, theme config |
-| `components/ShopTabs.tsx` | Toggle between Custom DTF and POD |
-| `components/CustomDTF.tsx` | Custom design request form and portfolio |
-| `components/PrintOnDemand.tsx` | POD products (Printify integration point) |
-| `vercel.json` | Vercel build configuration |
-
-## Performance Targets
-
-- ✅ Images lazy-loaded
-- ✅ Animations use transform/opacity (60fps)
-- ✅ No layout shift (CLS < 0.1)
-- ✅ Responsive design tested 375px-1440px+
-- ✅ TypeScript strict mode enabled
-
-## Contact & Support
-
-**Website owner:** Drelle (drelle08@gmail.com)
-**GitHub:** drelle08-ai
-**Domain registrar:** Vercel
-
-## Version History
-
-- **v1.0 (Current)** - Initial launch
-  - Custom DTF section fully functional
-  - POD section ready for Printify integration
-  - Custom domain connected
-  - Dark charcoal + khaki aesthetic live
+**Vercel deploy fails:** check the build logs on vercel.com and make sure `npm run build` passes locally.
