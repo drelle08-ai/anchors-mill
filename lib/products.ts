@@ -27,6 +27,7 @@ export const CATEGORIES: Category[] = [
       { id: 'rob-hell', name: 'Rob Hell T-Shirt', image: `${SQ}/f42cec8e-ddf1-45c8-bd83-8ccb6aab32c3/Rob+hell-+-+Front.png` },
       { id: 'blah-tee', name: 'Blah! Blah! Blah! T-Shirt', image: '/products/tshirt-blah.webp' },
       { id: 'faith-tee', name: 'Faith, Hope, Love T-Shirt', image: '/products/tshirt-faith-hope-love.webp' },
+      { id: 'reason-season-tee', name: 'Jesus Is the Reason for the Season Long-Sleeve Tee', image: '/products/tshirt-reason-for-season.jpg' },
     ],
   },
   {
@@ -43,10 +44,10 @@ export const CATEGORIES: Category[] = [
     slug: 'sweatshirts',
     name: 'Sweatshirts',
     blurb: 'Relaxed fits built for everyday wear.',
-    cover: '/products/sweatshirt-pjs-cocoa.webp',
+    cover: '/products/sweatshirt-pjs-cocoa-white.jpg',
     intro: 'Relaxed fits built for everyday wear, with graphics that feel like the holidays.',
     products: [
-      { id: 'pjs-sweatshirt', name: 'PJs, Cocoa & Candy Canes Sweatshirt', image: '/products/sweatshirt-pjs-cocoa.webp' },
+      { id: 'pjs-sweatshirt', name: 'PJs, Cocoa & Candy Canes Sweatshirt', image: '/products/sweatshirt-pjs-cocoa-white.jpg' },
     ],
   },
   {
