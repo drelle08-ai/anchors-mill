@@ -99,3 +99,45 @@ model ColorFavorite {
   @@unique([userId, colorHex])
   @@index([userId])
 }
+
+// ---- Shop inventory (items on hand) ----
+
+/// Whether a product from lib/products.ts is listed in the Shop (items on hand).
+model ShopListing {
+  productId String   @id
+  listed    Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+/// Units on hand for one product + size. Paid orders subtract from this.
+model StockLevel {
+  productId String
+  size      String
+  quantity  Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@id([productId, size])
+}
+
+/// Stripe Checkout Sessions whose stock was already subtracted (stops double-counting webhook retries).
+model ProcessedOrder {
+  sessionId String   @id
+  createdAt DateTime @default(now())
+}
+
+/// Quote / call-back requests from the Custom Apparel section.
+model QuoteRequest {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  phone     String?
+  design    String?
+  quantity  String?
+  neededBy  String?
+  message   String
+  callBack  Boolean  @default(false)
+  status    String   @default("NEW") // NEW or DONE
+  createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
+}

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import type Stripe from 'stripe'
+import { Prisma } from '@prisma/client'
 import { getStripe } from '@/lib/stripe'
+import { prisma } from '@/lib/db'
 
 export const runtime = 'nodejs'
 
@@ -42,12 +44,45 @@ export async function POST(request: Request) {
 }
 
 /**
- * Fulfillment: for now, record the paid order in the Vercel logs. The full
- * order (items, sizes, names, shipping address) is in the Stripe Dashboard
- * under Payments. Next step: email the owners or save to a database here.
+ * Fulfillment: subtract the sold units from Shop stock (once per order, even if
+ * Stripe retries), then record the order in the Vercel logs. The full order
+ * (items, sizes, names, shipping address) is in the Stripe Dashboard under Payments.
  */
 async function fulfillOrder(session: Stripe.Checkout.Session) {
+  await subtractStock(session)
   const lineItems = await getStripe().checkout.sessions.listLineItems(session.id, { limit: 100 })
   const summary = lineItems.data.map((li) => `${li.quantity} × ${li.description}`).join('; ')
   console.log(`PAID ORDER ${session.id}: ${summary} | total ${(session.amount_total ?? 0) / 100} ${session.currency?.toUpperCase()}`)
+}
+
+async function subtractStock(session: Stripe.Checkout.Session) {
+  const entries = Object.entries(session.metadata ?? {})
+    .filter(([key]) => key.startsWith('stock_'))
+    .map(([, value]) => {
+      const [productId, size, qty] = value.split('|')
+      return { productId, size, quantity: Number(qty) }
+    })
+    .filter((e) => e.productId && e.size && Number.isInteger(e.quantity) && e.quantity > 0)
+  if (entries.length === 0) return
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      // Throws a unique-constraint error if this order was already counted.
+      await tx.processedOrder.create({ data: { sessionId: session.id } })
+      for (const { productId, size, quantity } of entries) {
+        const updated = await tx.stockLevel.updateMany({
+          where: { productId, size, quantity: { gte: quantity } },
+          data: { quantity: { decrement: quantity } },
+        })
+        if (updated.count === 0) {
+          // Two shoppers bought the last units at the same time: stop at 0 and flag it.
+          await tx.stockLevel.updateMany({ where: { productId, size }, data: { quantity: 0 } })
+          console.warn(`OVERSOLD ${productId} ${size} on order ${session.id}: check stock before shipping.`)
+        }
+      }
+    })
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return // already counted
+    throw error // Stripe will retry the webhook
+  }
 }

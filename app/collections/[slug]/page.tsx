@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
-import { ProductCard } from '@/components/ProductCard'
+import { DesignCard } from '@/components/DesignCard'
 import { CATEGORIES, getCategory } from '@/lib/products'
 
 export function generateStaticParams() {
@@ -29,12 +29,16 @@ export default function CollectionPage({ params }: { params: { slug: string } })
           <p className="mt-12 text-[11px] font-medium uppercase tracking-[0.3em] text-cobalt mb-6">Custom Apparel</p>
           <h1>{category.name}</h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-charcoal/75">{category.intro}</p>
+          <p className="mt-4 max-w-2xl text-charcoal/75">
+            These are ideas and past work we print to order. See something you like, or have your own idea? Request a quote and
+            we&rsquo;ll get back to you. Looking for something ready to ship? <a href="/shop" className="text-cobalt underline underline-offset-4">Shop what&rsquo;s in stock</a>.
+          </p>
         </div>
       </section>
 
       <section className="px-6 lg:px-10 pb-28">
         <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-12">
-          {category.products.map((product) => <ProductCard key={product.id} product={product} />)}
+          {category.products.map((product) => <DesignCard key={product.id} product={product} />)}
         </div>
       </section>
 

@@ -1,0 +1,145 @@
+import { Logo } from '@/components/Logo'
+import { prisma } from '@/lib/db'
+import { adminConfigured, isAdmin } from '@/lib/admin-auth'
+import { getShopInventory, unitsOnHand } from '@/lib/inventory'
+import { CATEGORIES, SIZES, formatPrice, getProduct } from '@/lib/products'
+import { login, logout, saveProductStock, setRequestStatus } from './actions'
+
+export const dynamic = 'force-dynamic'
+export const metadata = { title: "Admin - Anchor's Mill", robots: { index: false, follow: false } }
+
+const label = 'text-[11px] font-medium uppercase tracking-[0.22em]'
+const button = `${label} border border-charcoal px-4 py-2 text-charcoal hover:bg-charcoal hover:text-white transition-colors`
+
+export default async function AdminPage({ searchParams }: { searchParams: { error?: string; saved?: string } }) {
+  if (!adminConfigured()) {
+    return <Shell><p className="text-charcoal/75">The admin page isn&rsquo;t set up yet: add ADMIN_PASSWORD to the site&rsquo;s environment variables.</p></Shell>
+  }
+
+  if (!isAdmin()) {
+    return (
+      <Shell>
+        <form action={login} className="max-w-sm space-y-4">
+          <h1 className="text-3xl">Owner sign in</h1>
+          <label htmlFor="password" className={`block ${label}`}>Password</label>
+          <input id="password" name="password" type="password" required autoComplete="current-password" className="w-full border border-charcoal/30 px-3 py-3" />
+          {searchParams.error && <p role="alert" className="text-sm text-red-700">That password didn&rsquo;t match.</p>}
+          <button className={button}>Sign in</button>
+        </form>
+      </Shell>
+    )
+  }
+
+  const [inventory, requests] = await Promise.all([
+    getShopInventory(),
+    prisma.quoteRequest.findMany({ orderBy: [{ status: 'asc' }, { createdAt: 'desc' }], take: 100 }),
+  ])
+  const newCount = requests.filter((r) => r.status === 'NEW').length
+
+  return (
+    <Shell signOut>
+      <nav className="mb-10 flex gap-8">
+        <a href="#inventory" className={`${label} hover:text-cobalt`}>Shop inventory</a>
+        <a href="#requests" className={`${label} hover:text-cobalt`}>Quote requests{newCount ? ` (${newCount} new)` : ''}</a>
+      </nav>
+
+      <section id="inventory" className="scroll-mt-8">
+        <h1 className="text-3xl">Shop inventory</h1>
+        <p className="mt-3 max-w-2xl text-charcoal/75">
+          Tick <strong>Listed in Shop</strong> for items you have on hand and enter how many of each size. Paid orders subtract
+          automatically. A size at 0 shows as sold out.
+        </p>
+
+        {CATEGORIES.map((category) => (
+          <div key={category.slug} className="mt-10">
+            <h2 className="text-xl border-t border-charcoal/15 pt-6">{category.name}</h2>
+            <div className="mt-4 space-y-4">
+              {category.products.map((product) => {
+                const listed = inventory.listed.has(product.id)
+                const total = SIZES[product.sizes].reduce((n, s) => n + unitsOnHand(inventory, product.id, s), 0)
+                return (
+                  <form key={product.id} id={product.id} action={saveProductStock} className="scroll-mt-8 border border-charcoal/15 p-4 flex flex-col lg:flex-row lg:items-center gap-4">
+                    <input type="hidden" name="productId" value={product.id} />
+                    <img src={product.image} alt="" className="w-16 h-20 object-cover bg-mist shrink-0" />
+                    <div className="lg:w-64 shrink-0">
+                      <p className="font-medium leading-snug">{product.name}</p>
+                      <p className="text-sm text-charcoal/60">{formatPrice(product.price)} · {total} on hand</p>
+                      <label className="mt-2 flex items-center gap-2 text-sm">
+                        <input type="checkbox" name="listed" defaultChecked={listed} className="h-4 w-4" /> Listed in Shop
+                      </label>
+                    </div>
+                    <div className="flex flex-wrap gap-3 grow">
+                      {SIZES[product.sizes].map((size) => (
+                        <label key={size} className="text-xs text-charcoal/70">
+                          <span className="block mb-1">{size}</span>
+                          <input type="number" name={`qty:${size}`} min={0} max={9999} defaultValue={unitsOnHand(inventory, product.id, size)} className="w-20 border border-charcoal/30 px-2 py-2 text-sm text-charcoal" />
+                        </label>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {searchParams.saved === product.id && <span role="status" className="text-sm text-cobalt">Saved ✓</span>}
+                      <button className={button}>Save</button>
+                    </div>
+                  </form>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+        <p className="mt-8 text-sm text-charcoal/60">To add a new item or photo, ask in your Claude chat; new items show up here automatically.</p>
+      </section>
+
+      <section id="requests" className="mt-20 scroll-mt-8">
+        <h2 className="text-3xl">Quote requests</h2>
+        {requests.length === 0 ? (
+          <p className="mt-4 text-charcoal/75">No requests yet.</p>
+        ) : (
+          <ul className="mt-6 space-y-4">
+            {requests.map((r) => (
+              <li key={r.id} className={`border p-5 ${r.status === 'NEW' ? 'border-cobalt' : 'border-charcoal/15 opacity-70'}`}>
+                <div className="flex flex-wrap items-baseline justify-between gap-3">
+                  <p className="font-medium">
+                    {r.name} {r.status === 'NEW' && <span className={`${label} ml-2 text-cobalt`}>New</span>}
+                    {r.callBack && <span className={`${label} ml-2 text-charcoal`}>Call back</span>}
+                  </p>
+                  <p className="text-sm text-charcoal/60">{r.createdAt.toLocaleString('en-US', { timeZone: 'America/New_York', dateStyle: 'medium', timeStyle: 'short' })}</p>
+                </div>
+                <p className="mt-1 text-sm">
+                  <a href={`mailto:${r.email}`} className="text-cobalt underline underline-offset-4">{r.email}</a>
+                  {r.phone && <> · <a href={`tel:${r.phone}`} className="text-cobalt underline underline-offset-4">{r.phone}</a></>}
+                </p>
+                <dl className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
+                  <div><dt className="text-charcoal/60">Design</dt><dd>{(r.design && getProduct(r.design)?.name) || r.design || 'Something new'}</dd></div>
+                  <div><dt className="text-charcoal/60">Quantity</dt><dd>{r.quantity || '—'}</dd></div>
+                  <div><dt className="text-charcoal/60">Needed by</dt><dd>{r.neededBy || '—'}</dd></div>
+                </dl>
+                <p className="mt-3 whitespace-pre-wrap text-sm">{r.message}</p>
+                <form action={setRequestStatus} className="mt-4">
+                  <input type="hidden" name="id" value={r.id} />
+                  <input type="hidden" name="status" value={r.status === 'NEW' ? 'DONE' : 'NEW'} />
+                  <button className={button}>{r.status === 'NEW' ? 'Mark done' : 'Mark as new'}</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </Shell>
+  )
+}
+
+function Shell({ children, signOut }: { children: React.ReactNode; signOut?: boolean }) {
+  return (
+    <main className="min-h-screen bg-white px-6 lg:px-10 py-10">
+      <div className="max-w-6xl mx-auto">
+        <div className="flex items-center justify-between mb-12">
+          <a href="/" aria-label="Anchor's Mill home"><Logo /></a>
+          {signOut && (
+            <form action={logout}><button className={button}>Sign out</button></form>
+          )}
+        </div>
+        {children}
+      </div>
+    </main>
+  )
+}

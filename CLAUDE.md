@@ -23,18 +23,20 @@ Anchor's Mill is a Georgia-based apparel brand. This site shows the collections,
 | Route | File | What it is |
 |-------|------|------------|
 | `/` | `app/page.tsx` | Homepage: Hero, Collections, About ("Our story"), Newsletter/Connect (`#contact`), Footer |
-| `/collections/tshirts` | `app/collections/[slug]/page.tsx` | T-Shirts collection |
+| `/collections/tshirts` | `app/collections/[slug]/page.tsx` | T-Shirts in **Custom Apparel** (ideas and past work; "Request a quote", no cart) |
 | `/collections/hoodies` | same | Hoodies collection |
 | `/collections/sweatshirts` | same | Sweatshirts collection |
 | `/collections/babies` | same | Infants & Babies collection |
 | `/pricing` | `app/pricing/page.tsx` | Event/custom-shirt pricing, print-location guide and price calculator |
 | `/auth/login`, `/auth/error` | `app/auth/...` | Design-portal login, left over from earlier work |
 | `/dashboard/...` | `app/dashboard/...` | Design-portal dashboard (behind login) |
-| `/shop` | `app/shop/page.tsx` | Every product with price, size picker and Add to cart |
+| `/shop` | `app/shop/page.tsx` | **Items on hand only**: products listed on the admin page, with stock per size, sold-out sizes and Add to cart |
+| `/quote` | `app/quote/page.tsx` | Quote / call-back request form (saved to the database and emailed to the owners) |
+| `/admin` | `app/admin/page.tsx` | Owners' private page: Shop stock counts, "Listed in Shop", and quote requests (password in `ADMIN_PASSWORD`) |
 | `/cart` | `app/cart/page.tsx` | Cart (saved in the browser), totals and Check out button |
 | `/shop/success` | `app/shop/success/page.tsx` | Order confirmation after Stripe Checkout |
-| `/api/checkout` | `app/api/checkout/route.ts` | Creates the Stripe Checkout Session (prices come from `lib/products.ts`, never the browser) |
-| `/api/stripe/webhook` | `app/api/stripe/webhook/route.ts` | Receives Stripe order events (signature-verified) |
+| `/api/checkout` | `app/api/checkout/route.ts` | Creates the Stripe Checkout Session (prices come from `lib/products.ts`, never the browser; refuses anything not in stock) |
+| `/api/stripe/webhook` | `app/api/stripe/webhook/route.ts` | Receives Stripe order events (signature-verified) and subtracts sold units from stock, once per order |
 
 Collection pages are generated from `lib/products.ts` via `generateStaticParams`, so adding a category there creates its page automatically.
 
@@ -110,9 +112,17 @@ Collection pages and `/shop` both show each product with its price and Add to ca
 
 ## Shop & Stripe
 
+**Two sections, two jobs:**
+- **Shop** (`/shop`) sells only what's printed and on hand. The owners manage it at `/admin`: tick "Listed in Shop" and enter units per size. Paid orders subtract automatically; a size at 0 shows "sold out". Stock lives in the database (`ShopListing`, `StockLevel` tables), not in code.
+- **Custom Apparel** (`/collections/...`) shows ideas and past work. No prices or cart there: each design links to `/quote?design=<id>`.
+- Products (name, photo, price, sizes) are still defined in `lib/products.ts`; a new product appears on the admin page automatically.
+
+
 - Cart state: `components/CartProvider.tsx` (React context + `localStorage`); Add to cart UI: `components/AddToCart.tsx`.
 - Checkout uses **Stripe Checkout Sessions** (Stripe-hosted page). US shipping address and phone are collected by Stripe; no sales tax is calculated yet.
-- Env vars (in `.env.local` locally and in Vercel): `STRIPE_SECRET_KEY` (a **restricted** key, `rk_test_...` while testing, with Checkout Sessions: Write) and `STRIPE_WEBHOOK_SECRET` (`whsec_...` from the webhook endpoint). Optional `NEXT_PUBLIC_SITE_URL` overrides the return-URL origin.
+- Env vars for inventory/admin/quotes (Vercel Production + Preview): `DATABASE_URL` (Neon Postgres, pooled), `ADMIN_PASSWORD` (owners' admin sign-in), `RESEND_API_KEY`, `QUOTE_NOTIFY_EMAIL` (comma-separated owner addresses) and `QUOTE_FROM_EMAIL` (sender on a domain verified in Resend).
+- Database changes: add a migration under `prisma/migrations/` and apply it with `prisma migrate deploy` using `DATABASE_URL_UNPOOLED`. **Never** run `prisma migrate dev`/`reset` or use the real database as a shadow database: there is only one database and it holds live stock and requests.
+- Stripe env vars (in `.env.local` locally and in Vercel): `STRIPE_SECRET_KEY` (a **restricted** key, `rk_test_...` while testing, with Checkout Sessions: Write) and `STRIPE_WEBHOOK_SECRET` (`whsec_...` from the webhook endpoint). Optional `NEXT_PUBLIC_SITE_URL` overrides the return-URL origin.
 - Orders appear in the Stripe Dashboard under Payments. The webhook currently logs paid orders to the Vercel logs; emailing the owners is a next step.
 - Test card: `4242 4242 4242 4242`, any future date, any CVC.
 
@@ -138,12 +148,12 @@ Prices are written in two places that must stay in sync: the cards and print-loc
 
 ## Open Items
 
-- **"Request a quote" / "Connect" buttons** link to `/#contact`, which is the newsletter section. There is no quote form yet. Ask the owners whether they want a form or an email address before building one.
+- **"Connect" buttons** link to `/#contact`, the newsletter section. "Request a quote" buttons (Pricing page, Custom Apparel) go to `/quote`.
 - **Newsletter form** only shows a "Joined" confirmation; it doesn't send the email anywhere yet.
 - **Footer social links** (Instagram, Twitter) point to `#` placeholders.
 - **Sweatshirts and babies photos** are samples; real photos are still to come.
 - **Design portal** (`/auth/login`, `/dashboard`, Prisma, NextAuth) is left over from earlier work and isn't linked from the site. It needs `DATABASE_URL` and `NEXTAUTH_SECRET` to work.
-- **Shop before going live:** switch to live Stripe keys and add the webhook endpoint in Stripe. Shipping is a $7 flat rate. No sales tax is collected for now (owners' decision, Dec 2026); revisit later (Stripe Tax needs a registration first).
+- **Shop:** live since Dec 2026 with live Stripe keys and webhook. Shipping is a $7 flat rate. No sales tax is collected for now (owners' decision, Dec 2026); revisit later (Stripe Tax needs a registration first).
 - **README.md** is out of date (describes an old rose/gold e-commerce design).
 
 ## Working on the Site

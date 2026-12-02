@@ -165,7 +165,7 @@ export default function PricingPage() {
           <p className="text-lg leading-relaxed text-[#161214]/75">
             Tell us the date, how many shirts and your idea. We&rsquo;ll send a quote and a design proof before anything is printed.
           </p>
-          <a href="/#contact" className="inline-block px-10 py-4 text-white text-sm font-semibold uppercase tracking-[0.15em] hover:opacity-90 transition-opacity" style={{ background: ROSE }}>
+          <a href="/quote" className="inline-block px-10 py-4 text-white text-sm font-semibold uppercase tracking-[0.15em] hover:opacity-90 transition-opacity" style={{ background: ROSE }}>
             Request a quote
           </a>
         </div>

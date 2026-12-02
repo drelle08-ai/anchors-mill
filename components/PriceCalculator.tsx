@@ -81,7 +81,7 @@ export function PriceCalculator() {
         </div>
         <div className="space-y-4">
           <p className="text-xs text-white/60">An estimate to help you plan. Your final price is on your quote.</p>
-          <a href="/#contact" className="block text-center px-6 py-4 bg-[#BE185D] text-white text-sm font-semibold uppercase tracking-[0.15em] hover:bg-white hover:text-[#161214] transition-colors">
+          <a href="/quote" className="block text-center px-6 py-4 bg-[#BE185D] text-white text-sm font-semibold uppercase tracking-[0.15em] hover:bg-white hover:text-[#161214] transition-colors">
             Request a quote
           </a>
         </div>

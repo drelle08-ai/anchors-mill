@@ -1,14 +1,29 @@
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { ProductCard } from '@/components/ProductCard'
+import { getShopInventory, type ShopInventory } from '@/lib/inventory'
 import { CATEGORIES, SHIPPING_FLAT_RATE, formatPrice } from '@/lib/products'
+
+// Stock changes with every sale, so this page is built on each visit.
+export const dynamic = 'force-dynamic'
 
 export const metadata = {
   title: "Shop - Anchor's Mill",
-  description: "Shop Anchor's Mill T-shirts, hoodies, sweatshirts and baby clothes.",
+  description: "Anchor's Mill apparel in stock and ready to ship.",
 }
 
-export default function ShopPage() {
+export default async function ShopPage() {
+  let inventory: ShopInventory | null = null
+  try {
+    inventory = await getShopInventory()
+  } catch (error) {
+    console.error('Shop inventory unavailable:', error)
+  }
+
+  const sections = inventory
+    ? CATEGORIES.map((c) => ({ ...c, products: c.products.filter((p) => inventory!.listed.has(p.id)) })).filter((c) => c.products.length > 0)
+    : []
+
   return (
     <main className="min-h-screen bg-white">
       <Header />
@@ -16,31 +31,48 @@ export default function ShopPage() {
       <section className="px-6 lg:px-10 pt-16 pb-12">
         <div className="max-w-7xl mx-auto">
           <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-cobalt mb-6">Shop</p>
-          <h1>Shop Anchor&rsquo;s Mill</h1>
+          <h1>In stock, ready to ship</h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-charcoal/75">
-            Pick a size, add to your cart and check out securely with Stripe. {formatPrice(SHIPPING_FLAT_RATE)} flat-rate shipping
-            within the US.
+            These pieces are printed and on hand. Pick a size, add to your cart and check out securely with Stripe.{' '}
+            {formatPrice(SHIPPING_FLAT_RATE)} flat-rate shipping within the US.
           </p>
-          <nav aria-label="Shop categories" className="mt-10 flex flex-wrap gap-x-8 gap-y-3">
-            {CATEGORIES.map((c) => (
-              <a key={c.slug} href={`#${c.slug}`} className="text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal hover:text-cobalt transition-colors">
-                {c.name}
-              </a>
-            ))}
-          </nav>
+          {sections.length > 1 && (
+            <nav aria-label="Shop categories" className="mt-10 flex flex-wrap gap-x-8 gap-y-3">
+              {sections.map((c) => (
+                <a key={c.slug} href={`#${c.slug}`} className="text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal hover:text-cobalt transition-colors">
+                  {c.name}
+                </a>
+              ))}
+            </nav>
+          )}
         </div>
       </section>
 
-      {CATEGORIES.map((category) => (
-        <section key={category.slug} id={category.slug} className="px-6 lg:px-10 pb-20 scroll-mt-28">
-          <div className="max-w-7xl mx-auto">
-            <h2 className="text-2xl md:text-3xl border-t border-charcoal/15 pt-10 mb-8">{category.name}</h2>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-12">
-              {category.products.map((product) => <ProductCard key={product.id} product={product} />)}
-            </div>
+      {sections.length === 0 ? (
+        <section className="px-6 lg:px-10 pb-28">
+          <div className="max-w-7xl mx-auto border-t border-charcoal/15 pt-10">
+            <p className="text-lg text-charcoal/75">
+              {inventory ? 'New pieces are on the way. Check back soon.' : 'The shop is taking a short break. Please check back soon.'}
+            </p>
+            <a href="/#collections" className="mt-6 inline-flex items-center gap-2 border border-charcoal px-5 py-3 text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal hover:bg-charcoal hover:text-white transition-colors">
+              Want something made? See custom apparel <span aria-hidden="true">&#8599;</span>
+            </a>
           </div>
         </section>
-      ))}
+      ) : (
+        sections.map((category) => (
+          <section key={category.slug} id={category.slug} className="px-6 lg:px-10 pb-20 scroll-mt-28">
+            <div className="max-w-7xl mx-auto">
+              <h2 className="text-2xl md:text-3xl border-t border-charcoal/15 pt-10 mb-8">{category.name}</h2>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-12">
+                {category.products.map((product) => (
+                  <ProductCard key={product.id} product={product} stock={inventory!.stock.get(product.id) ?? {}} />
+                ))}
+              </div>
+            </div>
+          </section>
+        ))
+      )}
 
       <Footer />
     </main>
