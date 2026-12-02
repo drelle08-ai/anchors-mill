@@ -13,6 +13,17 @@ export type Product = {
   backImage?: string
   /** Sold only from stock in the Shop; hidden from Custom Apparel and the quote form. */
   shopOnly?: boolean
+  /**
+   * Colors: give every color of the same item the same `style` and its own `color`.
+   * Each color is its own product (own id, photos and stock); the Shop shows one card
+   * per style and the product page shows a swatch for each color in stock.
+   */
+  style?: string
+  color?: { name: string; hex: string }
+  /** Product page details (all optional). */
+  description?: string
+  features?: string[]
+  fit?: string[]
 }
 
 export type Category = {
@@ -26,6 +37,12 @@ export type Category = {
 
 const SQ = 'https://images.squarespace-cdn.com/content/v1/6936df470b902d320ef93d31'
 
+// Shared details for every color of the ShakaWear 7.5 oz Max Heavyweight tee.
+const HEAVYWEIGHT_TEE_DESCRIPTION =
+  'The ShakaWear Heavyweight (7.5oz) t-shirt is a classic boxy fit popularized in the 90s streetwear scene. This timeless t-shirt is still an authentic statement piece for any occasion. Premium Comfort - Our slightly oversized, heavyweight feel ensures unparalleled comfort and a thick protective layer for all climates.'
+const HEAVYWEIGHT_TEE_FEATURES = ['3% Lycra Rib Collar', '100% USA Cotton', 'Slightly Oversized Sleeves']
+const HEAVYWEIGHT_TEE_FIT = ['Fits slightly oversized in the chest and length.', 'Take your normal size for a regular fit.']
+
 export const CATEGORIES: Category[] = [
   {
     slug: 'tshirts',
@@ -38,7 +55,20 @@ export const CATEGORIES: Category[] = [
       { id: 'rob-hell', name: 'Rob Hell T-Shirt', image: `${SQ}/f42cec8e-ddf1-45c8-bd83-8ccb6aab32c3/Rob+hell-+-+Front.png`, price: 2500, sizes: 'adult' },
       { id: 'blah-tee', name: 'Blah! Blah! Blah! T-Shirt', image: '/products/tshirt-blah.webp', price: 2500, sizes: 'adult' },
       { id: 'faith-tee', name: 'Faith, Hope, Love T-Shirt', image: '/products/tshirt-faith-hope-love.webp', price: 2500, sizes: 'adult' },
-      { id: 'jesus-tee-charcoal-heavyweight', name: 'Jesus Over Everything Heavyweight Tee, Charcoal', image: '/products/tshirt-jesus-charcoal-front.webp', backImage: '/products/tshirt-jesus-charcoal-back.webp', price: 2500, sizes: 'adult', shopOnly: true },
+      {
+        id: 'jesus-tee-charcoal-heavyweight',
+        name: 'Jesus Over Everything Heavyweight Tee, Charcoal',
+        image: '/products/tshirt-jesus-charcoal-front.webp',
+        backImage: '/products/tshirt-jesus-charcoal-back.webp',
+        price: 2500,
+        sizes: 'adult',
+        shopOnly: true,
+        style: 'jesus-heavyweight-tee',
+        color: { name: 'Charcoal', hex: '#3C3C3E' },
+        description: HEAVYWEIGHT_TEE_DESCRIPTION,
+        features: HEAVYWEIGHT_TEE_FEATURES,
+        fit: HEAVYWEIGHT_TEE_FIT,
+      },
       { id: 'reason-season-tee', name: 'Jesus Is the Reason for the Season Long-Sleeve Tee', image: '/products/tshirt-reason-for-season.jpg', price: 2800, sizes: 'adult' },
     ],
   },
@@ -97,6 +127,17 @@ export function getProduct(id: string) {
     if (product) return product
   }
   return undefined
+}
+
+/** Every color of a product (itself included), in catalog order. */
+export function getVariants(product: Product) {
+  if (!product.style) return [product]
+  return CATEGORIES.flatMap((c) => c.products).filter((p) => p.style === product.style)
+}
+
+/** Name without the trailing color, e.g. "Heavyweight Tee" for "Heavyweight Tee, Charcoal". */
+export function baseName(product: Product) {
+  return product.color ? product.name.replace(new RegExp(`,?\\s*${product.color.name}$`), '') : product.name
 }
 
 export function getCategory(slug: string) {

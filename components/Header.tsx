@@ -38,11 +38,11 @@ export function Header() {
             </a>
           </div>
 
-          <a href="/cart" className="lg:hidden ml-auto mr-4 text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal">
+          <a href="/cart" className="lg:hidden ml-auto mr-4 whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal">
             {cartLabel}
           </a>
           <button
-            className="lg:hidden text-[11px] font-medium uppercase tracking-[0.22em] border border-charcoal px-4 py-2"
+            className="lg:hidden whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.22em] border border-charcoal px-4 py-2"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-expanded={isMenuOpen}
           >

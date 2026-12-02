@@ -1,8 +1,8 @@
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
-import { ProductCard } from '@/components/ProductCard'
+import { ProductCard, type ColorOption } from '@/components/ProductCard'
 import { getShopInventory, salePriceOf, type ShopInventory } from '@/lib/inventory'
-import { CATEGORIES, SHIPPING_FLAT_RATE, formatPrice } from '@/lib/products'
+import { CATEGORIES, SHIPPING_FLAT_RATE, SIZES, baseName, formatPrice, type Product } from '@/lib/products'
 
 // Stock changes with every sale, so this page is built on each visit.
 export const dynamic = 'force-dynamic'
@@ -10,6 +10,21 @@ export const dynamic = 'force-dynamic'
 export const metadata = {
   title: "Shop - Anchor's Mill",
   description: "Anchor's Mill apparel in stock and ready to ship.",
+}
+
+/** One card per style: shows the first color with stock, plus a swatch for each listed color. */
+function cardsFor(products: Product[], inventory: ShopInventory) {
+  const isSoldOut = (p: Product) => SIZES[p.sizes].every((s) => (inventory.stock.get(p.id)?.[s] ?? 0) <= 0)
+  const groups = new Map<string, Product[]>()
+  for (const p of products) {
+    const key = p.style ?? p.id
+    groups.set(key, [...(groups.get(key) ?? []), p])
+  }
+  return [...groups.values()].map((variants) => {
+    const shown = variants.find((v) => !isSoldOut(v)) ?? variants[0]
+    const colors: ColorOption[] = variants.filter((v) => v.color).map((v) => ({ id: v.id, name: v.color!.name, hex: v.color!.hex, soldOut: isSoldOut(v) }))
+    return { product: shown, name: baseName(shown), soldOut: variants.every(isSoldOut), salePrice: salePriceOf(inventory, shown), colors }
+  })
 }
 
 export default async function ShopPage() {
@@ -33,7 +48,7 @@ export default async function ShopPage() {
           <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-cobalt mb-6">Shop</p>
           <h1>In stock, ready to ship</h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-charcoal/75">
-            These pieces are printed and on hand. Pick a size, add to your cart and check out securely with Stripe.{' '}
+            These pieces are printed and on hand. Choose an item to see its details, colors and sizes, then check out securely with Stripe.{' '}
             {formatPrice(SHIPPING_FLAT_RATE)} flat-rate shipping within the US.
           </p>
           {sections.length > 1 && (
@@ -65,8 +80,8 @@ export default async function ShopPage() {
             <div className="max-w-7xl mx-auto">
               <h2 className="text-2xl md:text-3xl border-t border-charcoal/15 pt-10 mb-8">{category.name}</h2>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-12">
-                {category.products.map((product) => (
-                  <ProductCard key={product.id} product={product} stock={inventory!.stock.get(product.id) ?? {}} salePrice={salePriceOf(inventory!, product)} />
+                {cardsFor(category.products, inventory!).map((card) => (
+                  <ProductCard key={card.product.id} {...card} />
                 ))}
               </div>
             </div>
