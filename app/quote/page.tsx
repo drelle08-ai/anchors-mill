@@ -9,7 +9,7 @@ export const metadata = {
 }
 
 export default function QuotePage({ searchParams }: { searchParams: { design?: string } }) {
-  const designs = CATEGORIES.flatMap((c) => c.products.map((p) => ({ id: p.id, name: p.name, group: c.name })))
+  const designs = CATEGORIES.flatMap((c) => c.products.filter((p) => !p.shopOnly).map((p) => ({ id: p.id, name: p.name, group: c.name })))
   const initialDesign = searchParams.design && getProduct(searchParams.design) ? searchParams.design : undefined
 
   return (

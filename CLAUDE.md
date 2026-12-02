@@ -106,6 +106,7 @@ All collection data lives in `lib/products.ts` in the `CATEGORIES` array. Each c
   - `price` is in **cents** (`2500` = $25). Prices were confirmed by the owners in Dec 2026.
   - `sizes` is `'adult'` (S–3XL) or `'baby'` (Newborn–18-24M); the lists are in `SIZES`.
   - `personalize: true` makes the shopper type a name (Personalized Baby Bodysuit).
+  - `shopOnly: true` keeps an item out of Custom Apparel and the quote form (stock items only, e.g. the charcoal heavyweight tee). `backImage` adds a back photo shown on hover in the Shop.
 - `SHIPPING_FLAT_RATE` (cents) is the flat US shipping charge per order.
 
 Collection pages and `/shop` both show each product with its price and Add to cart (`components/ProductCard.tsx`).

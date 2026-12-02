@@ -9,6 +9,10 @@ export type Product = {
   sizes: SizeChart
   /** Shopper must type a name to print on the item. */
   personalize?: boolean
+  /** Optional back-of-garment photo, shown when hovering over the item in the Shop. */
+  backImage?: string
+  /** Sold only from stock in the Shop; hidden from Custom Apparel and the quote form. */
+  shopOnly?: boolean
 }
 
 export type Category = {
@@ -34,6 +38,7 @@ export const CATEGORIES: Category[] = [
       { id: 'rob-hell', name: 'Rob Hell T-Shirt', image: `${SQ}/f42cec8e-ddf1-45c8-bd83-8ccb6aab32c3/Rob+hell-+-+Front.png`, price: 2500, sizes: 'adult' },
       { id: 'blah-tee', name: 'Blah! Blah! Blah! T-Shirt', image: '/products/tshirt-blah.webp', price: 2500, sizes: 'adult' },
       { id: 'faith-tee', name: 'Faith, Hope, Love T-Shirt', image: '/products/tshirt-faith-hope-love.webp', price: 2500, sizes: 'adult' },
+      { id: 'jesus-tee-charcoal-heavyweight', name: 'Jesus Over Everything Heavyweight Tee, Charcoal', image: '/products/tshirt-jesus-charcoal-front.webp', backImage: '/products/tshirt-jesus-charcoal-back.webp', price: 2500, sizes: 'adult', shopOnly: true },
       { id: 'reason-season-tee', name: 'Jesus Is the Reason for the Season Long-Sleeve Tee', image: '/products/tshirt-reason-for-season.jpg', price: 2800, sizes: 'adult' },
     ],
   },

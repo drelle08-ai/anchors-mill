@@ -38,7 +38,7 @@ export default function CollectionPage({ params }: { params: { slug: string } })
 
       <section className="px-6 lg:px-10 pb-28">
         <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-12">
-          {category.products.map((product) => <DesignCard key={product.id} product={product} />)}
+          {category.products.filter((p) => !p.shopOnly).map((product) => <DesignCard key={product.id} product={product} />)}
         </div>
       </section>
 

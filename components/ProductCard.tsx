@@ -8,6 +8,9 @@ export function ProductCard({ product, stock }: { product: Product; stock: Recor
     <article className="group flex flex-col">
       <div className="relative aspect-[4/5] overflow-hidden bg-mist">
         <img src={product.image} alt={product.name} loading="lazy" className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ${soldOut ? 'opacity-60' : ''}`} />
+        {product.backImage && (
+          <img src={product.backImage} alt={`${product.name}, back`} loading="lazy" className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+        )}
         {soldOut && <span className="absolute left-3 top-3 bg-charcoal px-3 py-1 text-[11px] font-medium uppercase tracking-[0.22em] text-white">Sold out</span>}
       </div>
       <h3 className="mt-4 font-display text-lg leading-snug">{product.name}</h3>

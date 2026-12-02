@@ -24,7 +24,7 @@ export function Header() {
             <Logo />
           </a>
 
-          <div className="hidden lg:flex items-center gap-6 xl:gap-8">
+          <div className="hidden lg:flex items-center gap-5 xl:gap-8 ml-8">
             {NAV_LINKS.map((link) => (
               <a key={link.href} href={link.href} className="whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal hover:text-cobalt transition-colors">
                 {link.label}
