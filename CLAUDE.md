@@ -2,12 +2,12 @@
 
 ## Project Overview
 
-Anchor's Mill is a Georgia-based apparel brand. This site is a brand and marketing site: it shows the collections, explains event/custom-shirt pricing, and collects interest through a "Connect" section. It does not take orders or payments on the main branch.
+Anchor's Mill is a Georgia-based apparel brand. This site shows the collections, explains event/custom-shirt pricing, collects interest through a "Connect" section, and sells products through a shop with a cart and Stripe Checkout.
 
 **Live site:** https://www.anchorsmillclothing.com
 **Repo:** `drelle08-ai/anchors-mill` (SSH remote `git@github.com:drelle08-ai/anchors-mill.git`)
 
-**Work in progress elsewhere:** a shopping cart and Stripe checkout are being built on the `stripe-checkout` branch by the other owner. Do not edit that branch, and do not add or change cart, checkout, payment or Stripe code unless both owners have agreed to it.
+**Shop and payments:** the shop, cart and Stripe checkout were built on the `stripe-checkout` branch by the other owner. Don't change cart, checkout, payment or Stripe code unless both owners have agreed to it. Editing product names, photos, prices and sizes in `lib/products.ts` is fine.
 
 ## Technology Stack
 
@@ -30,7 +30,11 @@ Anchor's Mill is a Georgia-based apparel brand. This site is a brand and marketi
 | `/pricing` | `app/pricing/page.tsx` | Event/custom-shirt pricing, print-location guide and price calculator |
 | `/auth/login`, `/auth/error` | `app/auth/...` | Design-portal login, left over from earlier work |
 | `/dashboard/...` | `app/dashboard/...` | Design-portal dashboard (behind login) |
-| `/shop` | `next.config.js` | Permanently redirects to `/` |
+| `/shop` | `app/shop/page.tsx` | Every product with price, size picker and Add to cart |
+| `/cart` | `app/cart/page.tsx` | Cart (saved in the browser), totals and Check out button |
+| `/shop/success` | `app/shop/success/page.tsx` | Order confirmation after Stripe Checkout |
+| `/api/checkout` | `app/api/checkout/route.ts` | Creates the Stripe Checkout Session (prices come from `lib/products.ts`, never the browser) |
+| `/api/stripe/webhook` | `app/api/stripe/webhook/route.ts` | Receives Stripe order events (signature-verified) |
 
 Collection pages are generated from `lib/products.ts` via `generateStaticParams`, so adding a category there creates its page automatically.
 
@@ -49,7 +53,7 @@ anchors-mill-2.0/
 │   ├── api/                    # NextAuth route, design-portal project API, test route
 │   └── error.tsx
 ├── components/
-│   ├── Header.tsx              # Sticky nav: Collections, Pricing, Our story, Connect
+│   ├── Header.tsx              # Sticky nav: Shop, Collections, Pricing, Our story, Cart, Connect
 │   ├── Logo.tsx                # Kaushan Script wordmark (tone="light" for dark backgrounds)
 │   ├── Hero.tsx                # Full-height charcoal hero
 │   ├── Collections.tsx         # Photo cards for each category, built from lib/products.ts
@@ -66,7 +70,7 @@ anchors-mill-2.0/
 ├── public/products/            # Product photos served by the site
 ├── middleware.ts               # Protects /dashboard/*
 ├── tailwind.config.ts          # Colors, fonts, animations
-└── next.config.js              # /shop redirect
+└── next.config.js              # Next.js config
 ```
 
 ## Design System
@@ -96,9 +100,21 @@ All collection data lives in `lib/products.ts` in the `CATEGORIES` array. Each c
 - `slug`: the URL part (`/collections/<slug>`)
 - `name`, `blurb` (homepage card), `intro` (collection page)
 - `cover`: image for the homepage card
-- `products`: list of `{ id, name, image }`
+- `products`: list of `{ id, name, image, price, sizes, personalize? }`
+  - `price` is in **cents** (`2500` = $25). Prices were confirmed by the owners in Dec 2026.
+  - `sizes` is `'adult'` (S–3XL) or `'baby'` (Newborn–18-24M); the lists are in `SIZES`.
+  - `personalize: true` makes the shopper type a name (Personalized Baby Bodysuit).
+- `SHIPPING_FLAT_RATE` (cents) is the flat US shipping charge per order.
 
-Products have no prices or buy buttons on the collection pages.
+Collection pages and `/shop` both show each product with its price and Add to cart (`components/ProductCard.tsx`).
+
+## Shop & Stripe
+
+- Cart state: `components/CartProvider.tsx` (React context + `localStorage`); Add to cart UI: `components/AddToCart.tsx`.
+- Checkout uses **Stripe Checkout Sessions** (Stripe-hosted page). US shipping address and phone are collected by Stripe; no sales tax is calculated yet.
+- Env vars (in `.env.local` locally and in Vercel): `STRIPE_SECRET_KEY` (a **restricted** key, `rk_test_...` while testing, with Checkout Sessions: Write) and `STRIPE_WEBHOOK_SECRET` (`whsec_...` from the webhook endpoint). Optional `NEXT_PUBLIC_SITE_URL` overrides the return-URL origin.
+- Orders appear in the Stripe Dashboard under Payments. The webhook currently logs paid orders to the Vercel logs; emailing the owners is a next step.
+- Test card: `4242 4242 4242 4242`, any future date, any CVC.
 
 **Photos:**
 - New photos go in `public/products/` and are referenced as `/products/<file>` (for example `/products/tshirt-blah.webp`). Use `.webp` and descriptive names like `<category>-<design>.webp`.
@@ -127,6 +143,7 @@ Prices are written in two places that must stay in sync: the cards and print-loc
 - **Footer social links** (Instagram, Twitter) point to `#` placeholders.
 - **Sweatshirts and babies photos** are samples; real photos are still to come.
 - **Design portal** (`/auth/login`, `/dashboard`, Prisma, NextAuth) is left over from earlier work and isn't linked from the site. It needs `DATABASE_URL` and `NEXTAUTH_SECRET` to work.
+- **Shop before going live:** switch to live Stripe keys and add the webhook endpoint in Stripe. Shipping is a $7 flat rate. No sales tax is collected for now (owners' decision, Dec 2026); revisit later (Stripe Tax needs a registration first).
 - **README.md** is out of date (describes an old rose/gold e-commerce design).
 
 ## Working on the Site

@@ -2,8 +2,10 @@
 
 import { useState } from 'react'
 import { Logo } from './Logo'
+import { useCart } from './CartProvider'
 
 const NAV_LINKS = [
+  { href: '/shop', label: 'Shop' },
   { href: '/#collections', label: 'Collections' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/#about', label: 'Our story' },
@@ -11,6 +13,8 @@ const NAV_LINKS = [
 
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const { count, ready } = useCart()
+  const cartLabel = `Cart${ready && count > 0 ? ` (${count})` : ''}`
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur">
@@ -20,19 +24,25 @@ export function Header() {
             <Logo />
           </a>
 
-          <div className="hidden md:flex items-center gap-10">
+          <div className="hidden lg:flex items-center gap-8">
             {NAV_LINKS.map((link) => (
               <a key={link.href} href={link.href} className="text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal hover:text-cobalt transition-colors">
                 {link.label}
               </a>
             ))}
-            <a href="#contact" className="inline-flex items-center gap-2 border border-charcoal px-5 py-3 text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal hover:bg-charcoal hover:text-white transition-colors">
+            <a href="/cart" aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`} className="text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal hover:text-cobalt transition-colors">
+              {cartLabel}
+            </a>
+            <a href="/#contact" className="inline-flex items-center gap-2 border border-charcoal px-5 py-3 text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal hover:bg-charcoal hover:text-white transition-colors">
               Connect <span aria-hidden="true">&#8599;</span>
             </a>
           </div>
 
+          <a href="/cart" className="lg:hidden ml-auto mr-4 text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal">
+            {cartLabel}
+          </a>
           <button
-            className="md:hidden text-[11px] font-medium uppercase tracking-[0.22em] border border-charcoal px-4 py-2"
+            className="lg:hidden text-[11px] font-medium uppercase tracking-[0.22em] border border-charcoal px-4 py-2"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-expanded={isMenuOpen}
           >
@@ -41,8 +51,8 @@ export function Header() {
         </div>
 
         {isMenuOpen && (
-          <div className="md:hidden pb-6 border-t border-charcoal/15">
-            {[...NAV_LINKS, { href: '#contact', label: 'Connect' }].map((link) => (
+          <div className="lg:hidden pb-6 border-t border-charcoal/15">
+            {[...NAV_LINKS, { href: '/#contact', label: 'Connect' }].map((link) => (
               <a key={link.href} href={link.href} onClick={() => setIsMenuOpen(false)} className="block py-4 text-[11px] font-medium uppercase tracking-[0.22em] border-b border-charcoal/10">
                 {link.label}
               </a>

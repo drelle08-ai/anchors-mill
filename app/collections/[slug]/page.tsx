@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
+import { ProductCard } from '@/components/ProductCard'
 import { CATEGORIES, getCategory } from '@/lib/products'
 
 export function generateStaticParams() {
@@ -32,15 +33,8 @@ export default function CollectionPage({ params }: { params: { slug: string } })
       </section>
 
       <section className="px-6 lg:px-10 pb-28">
-        <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-6">
-          {category.products.map((product) => (
-            <figure key={product.id} className="group">
-              <div className="aspect-[4/5] overflow-hidden bg-mist">
-                <img src={product.image} alt={product.name} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-              </div>
-              <figcaption className="mt-4 font-display text-lg leading-snug">{product.name}</figcaption>
-            </figure>
-          ))}
+        <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-12">
+          {category.products.map((product) => <ProductCard key={product.id} product={product} />)}
         </div>
       </section>
 
