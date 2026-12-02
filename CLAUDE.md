@@ -53,7 +53,7 @@ anchors-mill-2.0/
 │   ├── api/                    # NextAuth route, design-portal project API, test route
 │   └── error.tsx
 ├── components/
-│   ├── Header.tsx              # Sticky nav: Shop, Collections, Pricing, Our story, Cart, Connect
+│   ├── Header.tsx              # Sticky nav: Shop, Custom Apparel (the collections section), Pricing, Our story, Cart, Connect
 │   ├── Logo.tsx                # Kaushan Script wordmark (tone="light" for dark backgrounds)
 │   ├── Hero.tsx                # Full-height charcoal hero
 │   ├── Collections.tsx         # Photo cards for each category, built from lib/products.ts

@@ -24,9 +24,9 @@ export default function CollectionPage({ params }: { params: { slug: string } })
       <section className="px-6 lg:px-10 pt-16 pb-12">
         <div className="max-w-7xl mx-auto">
           <a href="/#collections" className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal hover:text-cobalt transition-colors">
-            <span aria-hidden="true">&larr;</span> All collections
+            <span aria-hidden="true">&larr;</span> All custom apparel
           </a>
-          <p className="mt-12 text-[11px] font-medium uppercase tracking-[0.3em] text-cobalt mb-6">Collection</p>
+          <p className="mt-12 text-[11px] font-medium uppercase tracking-[0.3em] text-cobalt mb-6">Custom Apparel</p>
           <h1>{category.name}</h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-charcoal/75">{category.intro}</p>
         </div>

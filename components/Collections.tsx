@@ -8,7 +8,7 @@ export function Collections() {
       <div className="max-w-7xl mx-auto">
         <div className="grid lg:grid-cols-12 gap-10 mb-16">
           <div className="lg:col-span-6">
-            <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-cobalt mb-6">Collections</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-cobalt mb-6">Custom Apparel</p>
             <h2>A collection for <span className="font-normal text-cobalt">every day.</span></h2>
           </div>
           <p className="lg:col-span-4 lg:col-start-9 self-end text-base leading-relaxed text-charcoal/75">

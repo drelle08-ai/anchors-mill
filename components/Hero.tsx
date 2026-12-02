@@ -19,7 +19,7 @@ export function Hero() {
         </h1>
         <div className="mt-12 flex flex-wrap items-center gap-6">
           <a href="#collections" className="inline-flex items-center gap-2 border border-white px-7 py-4 text-[11px] font-medium uppercase tracking-[0.22em] text-white hover:bg-white hover:text-charcoal transition-colors">
-            Explore collections <span aria-hidden="true">&#8599;</span>
+            Explore custom apparel <span aria-hidden="true">&#8599;</span>
           </a>
           <a href="#about" className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/80 hover:text-white transition-colors">
             Our story

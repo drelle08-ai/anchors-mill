@@ -6,7 +6,7 @@ import { useCart } from './CartProvider'
 
 const NAV_LINKS = [
   { href: '/shop', label: 'Shop' },
-  { href: '/#collections', label: 'Collections' },
+  { href: '/#collections', label: 'Custom Apparel' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/#about', label: 'Our story' },
 ]
@@ -24,16 +24,16 @@ export function Header() {
             <Logo />
           </a>
 
-          <div className="hidden lg:flex items-center gap-8">
+          <div className="hidden lg:flex items-center gap-6 xl:gap-8">
             {NAV_LINKS.map((link) => (
-              <a key={link.href} href={link.href} className="text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal hover:text-cobalt transition-colors">
+              <a key={link.href} href={link.href} className="whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal hover:text-cobalt transition-colors">
                 {link.label}
               </a>
             ))}
-            <a href="/cart" aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`} className="text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal hover:text-cobalt transition-colors">
+            <a href="/cart" aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`} className="whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal hover:text-cobalt transition-colors">
               {cartLabel}
             </a>
-            <a href="/#contact" className="inline-flex items-center gap-2 border border-charcoal px-5 py-3 text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal hover:bg-charcoal hover:text-white transition-colors">
+            <a href="/#contact" className="whitespace-nowrap inline-flex items-center gap-2 border border-charcoal px-5 py-3 text-[11px] font-medium uppercase tracking-[0.22em] text-charcoal hover:bg-charcoal hover:text-white transition-colors">
               Connect <span aria-hidden="true">&#8599;</span>
             </a>
           </div>
