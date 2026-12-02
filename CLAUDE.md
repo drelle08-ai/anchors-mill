@@ -101,7 +101,7 @@ All collection data lives in `lib/products.ts` in the `CATEGORIES` array. Each c
 - `name`, `blurb` (homepage card), `intro` (collection page)
 - `cover`: image for the homepage card
 - `products`: list of `{ id, name, image, price, sizes, personalize? }`
-  - `price` is in **cents** (`2500` = $25). Current prices are placeholders until the owners confirm them.
+  - `price` is in **cents** (`2500` = $25). Prices were confirmed by the owners in Dec 2026.
   - `sizes` is `'adult'` (S–3XL) or `'baby'` (Newborn–18-24M); the lists are in `SIZES`.
   - `personalize: true` makes the shopper type a name (Personalized Baby Bodysuit).
 - `SHIPPING_FLAT_RATE` (cents) is the flat US shipping charge per order.
@@ -143,7 +143,7 @@ Prices are written in two places that must stay in sync: the cards and print-loc
 - **Footer social links** (Instagram, Twitter) point to `#` placeholders.
 - **Sweatshirts and babies photos** are samples; real photos are still to come.
 - **Design portal** (`/auth/login`, `/dashboard`, Prisma, NextAuth) is left over from earlier work and isn't linked from the site. It needs `DATABASE_URL` and `NEXTAUTH_SECRET` to work.
-- **Shop before going live:** confirm product prices, switch to live Stripe keys and add the webhook endpoint in Stripe. Shipping is a $7 flat rate. No sales tax is collected for now (owners' decision, Dec 2026); revisit later (Stripe Tax needs a registration first).
+- **Shop before going live:** switch to live Stripe keys and add the webhook endpoint in Stripe. Shipping is a $7 flat rate. No sales tax is collected for now (owners' decision, Dec 2026); revisit later (Stripe Tax needs a registration first).
 - **README.md** is out of date (describes an old rose/gold e-commerce design).
 
 ## Working on the Site

@@ -4,7 +4,7 @@ export type Product = {
   id: string
   name: string
   image: string
-  /** Price in cents (2500 = $25.00). Placeholder prices: confirm before going live. */
+  /** Price in cents (2500 = $25.00). */
   price: number
   sizes: SizeChart
   /** Shopper must type a name to print on the item. */
