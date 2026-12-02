@@ -106,6 +106,8 @@ model ColorFavorite {
 model ShopListing {
   productId String   @id
   listed    Boolean  @default(false)
+  /// Sale price in cents while the item is on sale; null = regular price.
+  salePrice Int?
   updatedAt DateTime @updatedAt
 }
 

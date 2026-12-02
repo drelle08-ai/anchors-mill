@@ -1,13 +1,22 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { MAX_QUANTITY, itemKey, useCart } from '@/components/CartProvider'
 import { SHIPPING_FLAT_RATE, formatPrice, getProduct } from '@/lib/products'
 
 export default function CartPage() {
-  const { items, subtotal, ready, setQuantity, removeItem } = useCart()
+  const { items, ready, setQuantity, removeItem } = useCart()
+  // Current prices from the server (they include sales); fall back to regular prices until loaded.
+  const [prices, setPrices] = useState<Record<string, number> | null>(null)
+  useEffect(() => {
+    fetch('/api/prices').then((r) => r.json()).then((d) => setPrices(d.prices ?? {})).catch(() => setPrices({}))
+  }, [])
+  const priceOf = (productId: string) => prices?.[productId] ?? getProduct(productId)?.price ?? 0
+  /** Shows an amount once current prices have loaded, so a sale price never flashes the regular price first. */
+  const money = (cents: number) => (prices ? formatPrice(cents) : '…')
+  const subtotal = items.reduce((sum, i) => sum + priceOf(i.productId) * i.quantity, 0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -76,16 +85,21 @@ export default function CartPage() {
                           </button>
                         </div>
                       </div>
-                      <p className="text-right font-medium">{formatPrice(product.price * item.quantity)}</p>
+                      <div className="text-right">
+                        <p className={`font-medium ${priceOf(product.id) < product.price ? 'text-red-700' : ''}`}>{money(priceOf(product.id) * item.quantity)}</p>
+                        {priceOf(product.id) < product.price && (
+                          <p className="text-xs text-charcoal/50"><s>{formatPrice(product.price * item.quantity)}</s> Sale</p>
+                        )}
+                      </div>
                     </li>
                   )
                 })}
               </ul>
 
               <dl className="mt-8 ml-auto max-w-xs space-y-2 text-sm">
-                <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatPrice(subtotal)}</dd></div>
+                <div className="flex justify-between"><dt>Subtotal</dt><dd>{money(subtotal)}</dd></div>
                 <div className="flex justify-between text-charcoal/70"><dt>Shipping (US)</dt><dd>{formatPrice(SHIPPING_FLAT_RATE)}</dd></div>
-                <div className="flex justify-between border-t border-charcoal/15 pt-2 text-base font-medium"><dt>Total</dt><dd>{formatPrice(subtotal + SHIPPING_FLAT_RATE)}</dd></div>
+                <div className="flex justify-between border-t border-charcoal/15 pt-2 text-base font-medium"><dt>Total</dt><dd>{money(subtotal + SHIPPING_FLAT_RATE)}</dd></div>
               </dl>
 
               <div className="mt-8 flex flex-col items-end gap-3">

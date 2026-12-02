@@ -1,7 +1,7 @@
 import { Logo } from '@/components/Logo'
 import { prisma } from '@/lib/db'
 import { adminConfigured, isAdmin } from '@/lib/admin-auth'
-import { getShopInventory, unitsOnHand } from '@/lib/inventory'
+import { getShopInventory, salePriceOf, unitsOnHand } from '@/lib/inventory'
 import { CATEGORIES, SIZES, formatPrice, getProduct } from '@/lib/products'
 import { login, logout, saveProductStock, setRequestStatus } from './actions'
 
@@ -47,7 +47,8 @@ export default async function AdminPage({ searchParams }: { searchParams: { erro
         <h1 className="text-3xl">Shop inventory</h1>
         <p className="mt-3 max-w-2xl text-charcoal/75">
           Tick <strong>Listed in Shop</strong> for items you have on hand and enter how many of each size. Paid orders subtract
-          automatically. A size at 0 shows as sold out.
+          automatically. A size at 0 shows as sold out. To put an item on sale, type the lower price in <strong>Sale price</strong>;
+          clear it to end the sale.
         </p>
 
         {CATEGORIES.map((category) => (
@@ -57,15 +58,22 @@ export default async function AdminPage({ searchParams }: { searchParams: { erro
               {category.products.map((product) => {
                 const listed = inventory.listed.has(product.id)
                 const total = SIZES[product.sizes].reduce((n, s) => n + unitsOnHand(inventory, product.id, s), 0)
+                const sale = salePriceOf(inventory, product)
                 return (
                   <form key={product.id} id={product.id} action={saveProductStock} className="scroll-mt-8 border border-charcoal/15 p-4 flex flex-col lg:flex-row lg:items-center gap-4">
                     <input type="hidden" name="productId" value={product.id} />
                     <img src={product.image} alt="" className="w-16 h-20 object-cover bg-mist shrink-0" />
                     <div className="lg:w-64 shrink-0">
                       <p className="font-medium leading-snug">{product.name}</p>
-                      <p className="text-sm text-charcoal/60">{formatPrice(product.price)} · {total} on hand</p>
+                      <p className="text-sm text-charcoal/60">
+                        {sale ? <><s>{formatPrice(product.price)}</s> <span className="font-medium text-red-700">{formatPrice(sale)} on sale</span></> : formatPrice(product.price)} · {total} on hand
+                      </p>
                       <label className="mt-2 flex items-center gap-2 text-sm">
                         <input type="checkbox" name="listed" defaultChecked={listed} className="h-4 w-4" /> Listed in Shop
+                      </label>
+                      <label className="mt-2 flex items-center gap-2 text-sm">
+                        Sale price $
+                        <input type="text" inputMode="decimal" name="salePrice" defaultValue={sale ? String(sale / 100) : ''} placeholder="none" className="w-20 border border-charcoal/30 px-2 py-1 text-sm" />
                       </label>
                     </div>
                     <div className="flex flex-wrap gap-3 grow">

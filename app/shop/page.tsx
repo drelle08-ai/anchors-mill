@@ -1,7 +1,7 @@
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { ProductCard } from '@/components/ProductCard'
-import { getShopInventory, type ShopInventory } from '@/lib/inventory'
+import { getShopInventory, salePriceOf, type ShopInventory } from '@/lib/inventory'
 import { CATEGORIES, SHIPPING_FLAT_RATE, formatPrice } from '@/lib/products'
 
 // Stock changes with every sale, so this page is built on each visit.
@@ -66,7 +66,7 @@ export default async function ShopPage() {
               <h2 className="text-2xl md:text-3xl border-t border-charcoal/15 pt-10 mb-8">{category.name}</h2>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-12">
                 {category.products.map((product) => (
-                  <ProductCard key={product.id} product={product} stock={inventory!.stock.get(product.id) ?? {}} />
+                  <ProductCard key={product.id} product={product} stock={inventory!.stock.get(product.id) ?? {}} salePrice={salePriceOf(inventory!, product)} />
                 ))}
               </div>
             </div>

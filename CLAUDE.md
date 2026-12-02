@@ -115,6 +115,7 @@ Collection pages and `/shop` both show each product with its price and Add to ca
 
 **Two sections, two jobs:**
 - **Shop** (`/shop`) sells only what's printed and on hand. The owners manage it at `/admin`: tick "Listed in Shop" and enter units per size. Paid orders subtract automatically; a size at 0 shows "sold out". Stock lives in the database (`ShopListing`, `StockLevel` tables), not in code.
+- **Sales:** on `/admin`, typing a lower **Sale price** puts an item on sale (stored as `ShopListing.salePrice`, cents). The Shop shows a Sale badge with the old price crossed out, the cart reads current prices from `/api/prices`, and checkout charges the sale price. Clearing the field ends the sale.
 - **Custom Apparel** (`/collections/...`) shows ideas and past work. No prices or cart there: each design links to `/quote?design=<id>`.
 - Products (name, photo, price, sizes) are still defined in `lib/products.ts`; a new product appears on the admin page automatically.
 

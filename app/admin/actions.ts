@@ -29,6 +29,10 @@ export async function saveProductStock(formData: FormData) {
   if (!product) return
 
   const listed = formData.get('listed') === 'on'
+  // Sale price typed in dollars; blank, zero or not lower than the regular price means no sale.
+  const saleText = String(formData.get('salePrice') ?? '').replace(/[$,\s]/g, '')
+  const saleCents = saleText ? Math.round(Number(saleText) * 100) : NaN
+  const salePrice = Number.isFinite(saleCents) && saleCents > 0 && saleCents < product.price ? saleCents : null
   const counts = SIZES[product.sizes].map((size) => {
     const raw = Number(formData.get(`qty:${size}`) ?? 0)
     const quantity = Number.isFinite(raw) ? Math.min(MAX_UNITS, Math.max(0, Math.floor(raw))) : 0
@@ -38,8 +42,8 @@ export async function saveProductStock(formData: FormData) {
   await prisma.$transaction([
     prisma.shopListing.upsert({
       where: { productId: product.id },
-      create: { productId: product.id, listed },
-      update: { listed },
+      create: { productId: product.id, listed, salePrice },
+      update: { listed, salePrice },
     }),
     ...counts.map(({ size, quantity }) =>
       prisma.stockLevel.upsert({

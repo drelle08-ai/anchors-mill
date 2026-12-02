@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type Stripe from 'stripe'
 import { getStripe } from '@/lib/stripe'
-import { getShopInventory, unitsOnHand } from '@/lib/inventory'
+import { currentPrice, getShopInventory, unitsOnHand } from '@/lib/inventory'
 import { PERSONALIZATION_PATTERN, SHIPPING_FLAT_RATE, SIZES, getProduct } from '@/lib/products'
 
 export const runtime = 'nodejs'
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
       quantity,
       price_data: {
         currency: 'usd',
-        unit_amount: product.price,
+        unit_amount: currentPrice(inventory, product), // sale price when on sale
         product_data: {
           name: `${product.name} (${size})${personalization ? `: "${personalization}"` : ''}`,
           // Stripe can only show images it can reach over HTTPS.
