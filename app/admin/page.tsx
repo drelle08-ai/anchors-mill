@@ -1,8 +1,8 @@
 import { Logo } from '@/components/Logo'
 import { prisma } from '@/lib/db'
 import { adminConfigured, isAdmin } from '@/lib/admin-auth'
-import { getShopInventory, salePriceOf, unitsOnHand } from '@/lib/inventory'
-import { CATEGORIES, SIZES, formatPrice, getProduct } from '@/lib/products'
+import { getShopInventory, salePriceOf, unitsOnHand, type ShopInventory } from '@/lib/inventory'
+import { CATEGORIES, SIZES, baseName, formatPrice, getProduct, type Product } from '@/lib/products'
 import { login, logout, saveProductStock, setRequestStatus } from './actions'
 
 export const dynamic = 'force-dynamic'
@@ -55,45 +55,22 @@ export default async function AdminPage({ searchParams }: { searchParams: { erro
           <div key={category.slug} className="mt-10">
             <h2 className="text-xl border-t border-charcoal/15 pt-6">{category.name}</h2>
             <div className="mt-4 space-y-4">
-              {category.products.map((product) => {
-                const listed = inventory.listed.has(product.id)
-                const total = SIZES[product.sizes].reduce((n, s) => n + unitsOnHand(inventory, product.id, s), 0)
-                const sale = salePriceOf(inventory, product)
-                return (
-                  <form key={product.id} id={product.id} action={saveProductStock} className="scroll-mt-8 border border-charcoal/15 p-4 flex flex-col lg:flex-row lg:items-center gap-4">
-                    <input type="hidden" name="productId" value={product.id} />
-                    <img src={product.image} alt="" className="w-16 h-20 object-cover bg-mist shrink-0" />
-                    <div className="lg:w-64 shrink-0">
-                      <p className="font-medium leading-snug">{product.name}</p>
-                      <p className="text-sm text-charcoal/60">
-                        {sale ? <><s>{formatPrice(product.price)}</s> <span className="font-medium text-red-700">{formatPrice(sale)} on sale</span></> : formatPrice(product.price)} · {total} on hand
-                      </p>
-                      <p className={`mt-1 text-xs font-medium ${listed ? 'text-cobalt' : 'text-charcoal/50'}`}>
-                        {listed ? (total > 0 ? 'In the Shop' : 'In the Shop, sold out') : total > 0 ? 'Hidden from the Shop' : 'Not in the Shop: add stock to list it'}
-                      </p>
-                      <label className="mt-2 flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="hide" defaultChecked={!listed && total > 0} className="h-4 w-4" /> Hide from Shop
-                      </label>
-                      <label className="mt-2 flex items-center gap-2 text-sm">
-                        Sale price $
-                        <input type="text" inputMode="decimal" name="salePrice" defaultValue={sale ? String(sale / 100) : ''} placeholder="none" className="w-20 border border-charcoal/30 px-2 py-1 text-sm" />
-                      </label>
-                    </div>
-                    <div className="flex flex-wrap gap-3 grow">
-                      {SIZES[product.sizes].map((size) => (
-                        <label key={size} className="text-xs text-charcoal/70">
-                          <span className="block mb-1">{size}</span>
-                          <input type="number" name={`qty:${size}`} min={0} max={9999} defaultValue={unitsOnHand(inventory, product.id, size)} className="w-20 border border-charcoal/30 px-2 py-2 text-sm text-charcoal" />
-                        </label>
+              {groupsFor(category.products, inventory).map((group) =>
+                group.length === 1 ? (
+                  <ProductForm key={group[0].id} product={group[0]} inventory={inventory} saved={searchParams.saved} />
+                ) : (
+                  <div key={group[0].style} className="border border-charcoal/25 p-4">
+                    <p className="font-display text-lg">
+                      {baseName(group[0])} <span className="text-sm font-sans text-charcoal/60">· {group.length} colors</span>
+                    </p>
+                    <div className="mt-3 space-y-3">
+                      {group.map((product) => (
+                        <ProductForm key={product.id} product={product} inventory={inventory} saved={searchParams.saved} colorOnly />
                       ))}
                     </div>
-                    <div className="flex items-center gap-3">
-                      {searchParams.saved === product.id && <span role="status" className="text-sm text-cobalt">Saved ✓</span>}
-                      <button className={button}>Save</button>
-                    </div>
-                  </form>
-                )
-              })}
+                  </div>
+                ),
+              )}
             </div>
           </div>
         ))}
@@ -136,6 +113,81 @@ export default async function AdminPage({ searchParams }: { searchParams: { erro
         )}
       </section>
     </Shell>
+  )
+}
+
+/** Units on hand across all sizes. */
+function totalOnHand(inventory: ShopInventory, product: Product) {
+  return SIZES[product.sizes].reduce((n, s) => n + unitsOnHand(inventory, product.id, s), 0)
+}
+
+/** 1 when the item is in the Shop with at least one unit on hand, else 0 (for sorting). */
+function inStockRank(inventory: ShopInventory, product: Product) {
+  return inventory.listed.has(product.id) && totalOnHand(inventory, product) > 0 ? 1 : 0
+}
+
+/**
+ * Items for one category: colors of the same item (same `style`) kept together, and
+ * anything in the Shop with stock moved to the top, both for groups and for the colors
+ * inside a group. Otherwise the order in lib/products.ts is kept (sort is stable).
+ */
+function groupsFor(products: Product[], inventory: ShopInventory) {
+  const groups = new Map<string, Product[]>()
+  for (const p of products) {
+    const key = p.style ?? p.id
+    groups.set(key, [...(groups.get(key) ?? []), p])
+  }
+  const sorted = [...groups.values()].map((g) => [...g].sort((a, b) => inStockRank(inventory, b) - inStockRank(inventory, a)))
+  return sorted.sort((a, b) => Math.max(...b.map((p) => inStockRank(inventory, p))) - Math.max(...a.map((p) => inStockRank(inventory, p))))
+}
+
+/** One item's stock form. `colorOnly` labels it by color, for items shown inside their color group. */
+function ProductForm({ product, inventory, saved, colorOnly }: { product: Product; inventory: ShopInventory; saved?: string; colorOnly?: boolean }) {
+  const listed = inventory.listed.has(product.id)
+  const total = totalOnHand(inventory, product)
+  const sale = salePriceOf(inventory, product)
+  return (
+    <form id={product.id} action={saveProductStock} className="scroll-mt-8 border border-charcoal/15 p-4 flex flex-col lg:flex-row lg:items-center gap-4 bg-white">
+      <input type="hidden" name="productId" value={product.id} />
+      <img src={product.image} alt="" className="w-16 h-20 object-cover bg-mist shrink-0" />
+      <div className="lg:w-64 shrink-0">
+        <p className="font-medium leading-snug">
+          {colorOnly && product.color ? (
+            <span className="inline-flex items-center gap-2">
+              <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full border border-charcoal/25" style={{ background: product.color.hex }} />
+              {product.color.name}
+            </span>
+          ) : (
+            product.name
+          )}
+        </p>
+        <p className="text-sm text-charcoal/60">
+          {sale ? <><s>{formatPrice(product.price)}</s> <span className="font-medium text-red-700">{formatPrice(sale)} on sale</span></> : formatPrice(product.price)} · {total} on hand
+        </p>
+        <p className={`mt-1 text-xs font-medium ${listed ? 'text-cobalt' : 'text-charcoal/50'}`}>
+          {listed ? (total > 0 ? 'In the Shop' : 'In the Shop, sold out') : total > 0 ? 'Hidden from the Shop' : 'Not in the Shop: add stock to list it'}
+        </p>
+        <label className="mt-2 flex items-center gap-2 text-sm">
+          <input type="checkbox" name="hide" defaultChecked={!listed && total > 0} className="h-4 w-4" /> Hide from Shop
+        </label>
+        <label className="mt-2 flex items-center gap-2 text-sm">
+          Sale price $
+          <input type="text" inputMode="decimal" name="salePrice" defaultValue={sale ? String(sale / 100) : ''} placeholder="none" className="w-20 border border-charcoal/30 px-2 py-1 text-sm" />
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-3 grow">
+        {SIZES[product.sizes].map((size) => (
+          <label key={size} className="text-xs text-charcoal/70">
+            <span className="block mb-1">{size}</span>
+            <input type="number" name={`qty:${size}`} min={0} max={9999} defaultValue={unitsOnHand(inventory, product.id, size)} className="w-20 border border-charcoal/30 px-2 py-2 text-sm text-charcoal" />
+          </label>
+        ))}
+      </div>
+      <div className="flex items-center gap-3">
+        {saved === product.id && <span role="status" className="text-sm text-cobalt">Saved ✓</span>}
+        <button className={button}>Save</button>
+      </div>
+    </form>
   )
 }
 
