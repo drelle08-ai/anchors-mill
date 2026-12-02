@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { MAX_QUANTITY, itemKey, useCart } from '@/components/CartProvider'
-import { SHIPPING_FLAT_RATE, formatPrice, getProduct } from '@/lib/products'
+import { SHIPPING_FLAT_RATE, formatPrice, getProduct, sizeUpcharge } from '@/lib/products'
 
 export default function CartPage() {
   const { items, ready, setQuantity, removeItem } = useCart()
@@ -13,10 +13,11 @@ export default function CartPage() {
   useEffect(() => {
     fetch('/api/prices').then((r) => r.json()).then((d) => setPrices(d.prices ?? {})).catch(() => setPrices({}))
   }, [])
-  const priceOf = (productId: string) => prices?.[productId] ?? getProduct(productId)?.price ?? 0
+  /** Price per piece: current (sale) price plus the 2XL+ upcharge. */
+  const priceOf = (productId: string, size: string) => (prices?.[productId] ?? getProduct(productId)?.price ?? 0) + sizeUpcharge(size)
   /** Shows an amount once current prices have loaded, so a sale price never flashes the regular price first. */
   const money = (cents: number) => (prices ? formatPrice(cents) : '…')
-  const subtotal = items.reduce((sum, i) => sum + priceOf(i.productId) * i.quantity, 0)
+  const subtotal = items.reduce((sum, i) => sum + priceOf(i.productId, i.size) * i.quantity, 0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -61,6 +62,8 @@ export default function CartPage() {
                   const product = getProduct(item.productId)
                   if (!product) return null
                   const key = itemKey(item)
+                  const unit = priceOf(product.id, item.size)
+                  const regular = product.price + sizeUpcharge(item.size)
                   return (
                     <li key={key} className="flex gap-5 py-6">
                       <img src={product.image} alt="" className="w-24 h-28 object-cover bg-mist flex-none" />
@@ -86,10 +89,11 @@ export default function CartPage() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className={`font-medium ${priceOf(product.id) < product.price ? 'text-red-700' : ''}`}>{money(priceOf(product.id) * item.quantity)}</p>
-                        {priceOf(product.id) < product.price && (
-                          <p className="text-xs text-charcoal/50"><s>{formatPrice(product.price * item.quantity)}</s> Sale</p>
+                        <p className={`font-medium ${unit < regular ? 'text-red-700' : ''}`}>{money(unit * item.quantity)}</p>
+                        {unit < regular && (
+                          <p className="text-xs text-charcoal/50"><s>{formatPrice(regular * item.quantity)}</s> Sale</p>
                         )}
+                        {item.quantity > 1 && prices && <p className="text-xs text-charcoal/50">{formatPrice(unit)} each</p>}
                       </div>
                     </li>
                   )

@@ -124,6 +124,13 @@ export const SIZES: Record<SizeChart, string[]> = {
   baby: ['Newborn', '0-3M', '3-6M', '6-12M', '12-18M', '18-24M'],
 }
 
+/** Extra charge per piece for larger sizes, in cents (2XL and up cost $2 more). */
+export const SIZE_UPCHARGE: Record<string, number> = { '2XL': 200, '3XL': 200 }
+
+export function sizeUpcharge(size: string) {
+  return SIZE_UPCHARGE[size] ?? 0
+}
+
 /** Flat shipping charge per order, in cents (US only). */
 export const SHIPPING_FLAT_RATE = 700
 

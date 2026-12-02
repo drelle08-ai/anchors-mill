@@ -108,6 +108,7 @@ All collection data lives in `lib/products.ts` in the `CATEGORIES` array. Each c
   - `personalize: true` makes the shopper type a name (Personalized Baby Bodysuit).
   - `shopOnly: true` keeps an item out of Custom Apparel and the quote form (stock items only, e.g. the charcoal heavyweight tee). `backImage` adds a back photo shown on hover in the Shop.
 - `SHIPPING_FLAT_RATE` (cents) is the flat US shipping charge per order.
+- `SIZE_UPCHARGE` adds $2 per piece for 2XL and 3XL. The product page, cart and checkout all add it (on top of any sale price).
 
 Collection pages and `/shop` both show each product with its price and Add to cart (`components/ProductCard.tsx`).
 

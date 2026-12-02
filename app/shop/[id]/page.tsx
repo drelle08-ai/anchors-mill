@@ -54,17 +54,7 @@ export default async function ProductPage({ params }: { params: { id: string } }
 
             <div>
               <h1 className="text-3xl md:text-4xl leading-tight">{baseName(product)}</h1>
-              <p className="mt-4 text-xl">
-                {sale ? (
-                  <>
-                    <span className="font-medium text-red-700">{formatPrice(sale)}</span>{' '}
-                    <s className="text-charcoal/50" aria-label={`was ${formatPrice(product.price)}`}>{formatPrice(product.price)}</s>
-                  </>
-                ) : (
-                  formatPrice(product.price)
-                )}
-              </p>
-
+              <AddToCart product={product} stock={stock} salePrice={sale}>
               {product.color && (
                 <div className="mt-8">
                   <p className={`${label} text-charcoal`}>
@@ -88,10 +78,7 @@ export default async function ProductPage({ params }: { params: { id: string } }
                   </div>
                 </div>
               )}
-
-              <div className="mt-8 max-w-sm">
-                <AddToCart product={product} stock={stock} />
-              </div>
+              </AddToCart>
               <p className="text-sm text-charcoal/60">{formatPrice(SHIPPING_FLAT_RATE)} flat-rate shipping within the US.</p>
 
               {product.fit?.length ? (
