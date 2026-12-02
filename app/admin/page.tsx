@@ -46,8 +46,8 @@ export default async function AdminPage({ searchParams }: { searchParams: { erro
       <section id="inventory" className="scroll-mt-8">
         <h1 className="text-3xl">Shop inventory</h1>
         <p className="mt-3 max-w-2xl text-charcoal/75">
-          Tick <strong>Listed in Shop</strong> for items you have on hand and enter how many of each size. Paid orders subtract
-          automatically. A size at 0 shows as sold out. To put an item on sale, type the lower price in <strong>Sale price</strong>;
+          Enter how many of each size you have and click <strong>Save</strong>: the item appears in the Shop right away. Paid orders
+          subtract automatically; a size at 0 shows as sold out. Tick <strong>Hide from Shop</strong> to take an item down. To put an item on sale, type the lower price in <strong>Sale price</strong>;
           clear it to end the sale.
         </p>
 
@@ -68,8 +68,11 @@ export default async function AdminPage({ searchParams }: { searchParams: { erro
                       <p className="text-sm text-charcoal/60">
                         {sale ? <><s>{formatPrice(product.price)}</s> <span className="font-medium text-red-700">{formatPrice(sale)} on sale</span></> : formatPrice(product.price)} · {total} on hand
                       </p>
+                      <p className={`mt-1 text-xs font-medium ${listed ? 'text-cobalt' : 'text-charcoal/50'}`}>
+                        {listed ? (total > 0 ? 'In the Shop' : 'In the Shop, sold out') : total > 0 ? 'Hidden from the Shop' : 'Not in the Shop: add stock to list it'}
+                      </p>
                       <label className="mt-2 flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="listed" defaultChecked={listed} className="h-4 w-4" /> Listed in Shop
+                        <input type="checkbox" name="hide" defaultChecked={!listed && total > 0} className="h-4 w-4" /> Hide from Shop
                       </label>
                       <label className="mt-2 flex items-center gap-2 text-sm">
                         Sale price $

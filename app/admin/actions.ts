@@ -22,13 +22,17 @@ export async function logout() {
   redirect('/admin')
 }
 
-/** Saves "Listed in Shop" and the on-hand count for every size of one product. */
+/**
+ * Saves the on-hand count for every size of one product. An item appears in the Shop
+ * automatically once it has stock, and stays listed (as sold out) when sales bring it to 0,
+ * unless "Hide from Shop" is ticked.
+ */
 export async function saveProductStock(formData: FormData) {
   if (!isAdmin()) redirect('/admin')
   const product = getProduct(String(formData.get('productId') ?? ''))
   if (!product) return
 
-  const listed = formData.get('listed') === 'on'
+  const hide = formData.get('hide') === 'on'
   // Sale price typed in dollars; blank, zero or not lower than the regular price means no sale.
   const saleText = String(formData.get('salePrice') ?? '').replace(/[$,\s]/g, '')
   const saleCents = saleText ? Math.round(Number(saleText) * 100) : NaN
@@ -38,6 +42,10 @@ export async function saveProductStock(formData: FormData) {
     const quantity = Number.isFinite(raw) ? Math.min(MAX_UNITS, Math.max(0, Math.floor(raw))) : 0
     return { size, quantity }
   })
+
+  const total = counts.reduce((n, c) => n + c.quantity, 0)
+  const existing = await prisma.shopListing.findUnique({ where: { productId: product.id } })
+  const listed = !hide && (total > 0 || existing?.listed === true)
 
   await prisma.$transaction([
     prisma.shopListing.upsert({
