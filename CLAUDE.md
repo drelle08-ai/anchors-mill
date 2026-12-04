@@ -32,7 +32,8 @@ Anchor's Mill is a Georgia-based apparel brand. This site shows the collections,
 | `/dashboard/...` | `app/dashboard/...` | Design-portal dashboard (behind login) |
 | `/shop` | `app/shop/page.tsx` | **Items on hand only**: products listed on the admin page, with stock per size, sold-out sizes and Add to cart |
 | `/quote` | `app/quote/page.tsx` | Quote / call-back request form (saved to the database and emailed to the owners) |
-| `/admin` | `app/admin/page.tsx` | Owners' private page: Shop stock counts, "Listed in Shop", and quote requests (password in `ADMIN_PASSWORD`) |
+| `/admin` | `app/admin/page.tsx` | Owners' private page: Shop stock counts, "Listed in Shop", blank stock and quote requests (password in `ADMIN_PASSWORD`) |
+| `/admin/blanks/download` | `app/admin/blanks/download/route.ts` | Owners only: current blank stock as an .xlsx |
 | `/cart` | `app/cart/page.tsx` | Cart (saved in the browser), totals and Check out button |
 | `/shop/success` | `app/shop/success/page.tsx` | Order confirmation after Stripe Checkout |
 | `/api/checkout` | `app/api/checkout/route.ts` | Creates the Stripe Checkout Session (prices come from `lib/products.ts`, never the browser; refuses anything not in stock) |
@@ -121,6 +122,7 @@ Collection pages and `/shop` both show each product with its price and Add to ca
 - **Colors:** each color is its own product (own id, photos and stock) sharing a `style` key and with a `color: { name, hex }`. The Shop shows one card per style with a swatch per listed color.
 - **Custom Apparel** (`/collections/...`) shows ideas and past work. No prices or cart there: each design links to `/quote?design=<id>`.
 - Products (name, photo, price, sizes) are still defined in `lib/products.ts`; a new product appears on the admin page automatically.
+- **Blank stock** (unprinted garments, `/admin#blanks`): stored in the database (`BlankStock`: garment + brand + color + size, matched case-insensitively via `key`; `BlankMovement`: history). Uploading the owners' inventory .xlsx **adds** its counts (new deliveries; the same file twice is refused unless "Upload anyway"). "Printed into a Shop item" moves units from a blank to a Shop item's `StockLevel` (same size, in one transaction, listing it unless it was hidden on purpose); "Used for a custom order" subtracts with a note; per-blank Save corrects counts. Parsing/export: `lib/blanks.ts` (exceljs); actions: `app/admin/blank-actions.ts`; UI: `app/admin/BlankStock.tsx`. Rows with a design other than "Blank" are skipped. Price / Sale price / On website columns are ignored for blanks.
 
 
 - Cart state: `components/CartProvider.tsx` (React context + `localStorage`); Add to cart UI: `components/AddToCart.tsx`.

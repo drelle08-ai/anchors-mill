@@ -4,6 +4,7 @@ import { adminConfigured, isAdmin } from '@/lib/admin-auth'
 import { getShopInventory, salePriceOf, unitsOnHand, type ShopInventory } from '@/lib/inventory'
 import { CATEGORIES, SIZES, baseName, formatPrice, getProduct, type Product } from '@/lib/products'
 import { login, logout, saveProductStock, setRequestStatus } from './actions'
+import { BlankStockSection } from './BlankStock'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: "Admin - Anchor's Mill", robots: { index: false, follow: false } }
@@ -11,7 +12,7 @@ export const metadata = { title: "Admin - Anchor's Mill", robots: { index: false
 const label = 'text-[11px] font-medium uppercase tracking-[0.22em]'
 const button = `${label} border border-charcoal px-4 py-2 text-charcoal hover:bg-charcoal hover:text-white transition-colors`
 
-export default async function AdminPage({ searchParams }: { searchParams: { error?: string; saved?: string } }) {
+export default async function AdminPage({ searchParams }: { searchParams: { error?: string; saved?: string; blankOk?: string; blankError?: string } }) {
   if (!adminConfigured()) {
     return <Shell><p className="text-charcoal/75">The admin page isn&rsquo;t set up yet: add ADMIN_PASSWORD to the site&rsquo;s environment variables.</p></Shell>
   }
@@ -38,8 +39,9 @@ export default async function AdminPage({ searchParams }: { searchParams: { erro
 
   return (
     <Shell signOut>
-      <nav className="mb-10 flex gap-8">
+      <nav className="mb-10 flex flex-wrap gap-x-8 gap-y-3">
         <a href="#inventory" className={`${label} hover:text-cobalt`}>Shop inventory</a>
+        <a href="#blanks" className={`${label} hover:text-cobalt`}>Blank stock</a>
         <a href="#requests" className={`${label} hover:text-cobalt`}>Quote requests{newCount ? ` (${newCount} new)` : ''}</a>
       </nav>
 
@@ -76,6 +78,8 @@ export default async function AdminPage({ searchParams }: { searchParams: { erro
         ))}
         <p className="mt-8 text-sm text-charcoal/60">To add a new item or photo, ask in your Claude chat; new items show up here automatically.</p>
       </section>
+
+      <BlankStockSection ok={searchParams.blankOk} error={searchParams.blankError} />
 
       <section id="requests" className="mt-20 scroll-mt-8">
         <h2 className="text-3xl">Quote requests</h2>

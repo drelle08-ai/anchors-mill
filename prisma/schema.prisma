@@ -143,3 +143,42 @@ model QuoteRequest {
 
   @@index([status, createdAt])
 }
+
+// ---- Blank stock (unprinted garments, managed on /admin) ----
+
+/// Units on hand of one blank garment (garment + brand + color) in one size.
+model BlankStock {
+  id        Int      @id @default(autoincrement())
+  /// Lowercased "garment|brand|color", so "Shaka Wear" and "shaka wear" are the same blank.
+  key       String
+  garment   String
+  brand     String
+  color     String
+  size      String
+  quantity  Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([key, size])
+}
+
+/// History of blank stock changes: UPLOAD (spreadsheet), TO_SHOP (printed into a Shop item),
+/// CUSTOM (used for a custom order) and ADJUST (count corrected by hand).
+model BlankMovement {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  kind      String
+  garment   String?
+  brand     String?
+  color     String?
+  size      String?
+  /// Units moved; for UPLOAD the total pieces added, for ADJUST the change (can be negative).
+  quantity  Int
+  /// Shop item the blanks became (TO_SHOP).
+  productId String?
+  note      String?
+  /// SHA-256 of an uploaded file, to warn about uploading the same file twice.
+  fileHash  String?
+
+  @@index([createdAt])
+  @@index([fileHash])
+}

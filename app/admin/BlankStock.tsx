@@ -1,0 +1,220 @@
+import { Prisma } from '@prisma/client'
+import { prisma } from '@/lib/db'
+import { BLANK_SIZES, compareBlanks } from '@/lib/blanks'
+import { CATEGORIES, getProduct } from '@/lib/products'
+import { correctBlankCounts, moveBlankToShop, uploadBlankInventory, useBlankForCustom } from './blank-actions'
+
+const label = 'text-[11px] font-medium uppercase tracking-[0.22em]'
+const button = `${label} border border-charcoal px-4 py-2 text-charcoal hover:bg-charcoal hover:text-white transition-colors`
+const field = 'w-full border border-charcoal/30 px-3 py-2 text-sm bg-white'
+
+type Blank = { key: string; garment: string; brand: string; color: string; counts: Record<string, number>; total: number }
+
+async function loadBlanks() {
+  try {
+    const [rows, history] = await Promise.all([
+      prisma.blankStock.findMany(),
+      prisma.blankMovement.findMany({ orderBy: { createdAt: 'desc' }, take: 50 }),
+    ])
+    return { rows, history }
+  } catch (e) {
+    // The blank stock tables haven't been added to the database yet.
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2021') return null
+    throw e
+  }
+}
+
+export async function BlankStockSection({ ok, error }: { ok?: string; error?: string }) {
+  const data = await loadBlanks()
+  if (!data) {
+    return (
+      <Section>
+        <p className="mt-3 text-charcoal/75">Blank stock is almost ready: the site&rsquo;s database needs a one-time update first. Ask in your Claude chat.</p>
+      </Section>
+    )
+  }
+
+  const byKey = new Map<string, Blank>()
+  for (const r of data.rows) {
+    const b = byKey.get(r.key) ?? { key: r.key, garment: r.garment, brand: r.brand, color: r.color, counts: {}, total: 0 }
+    b.counts[r.size] = r.quantity
+    b.total += r.quantity
+    byKey.set(r.key, b)
+  }
+  const blanks = [...byKey.values()].sort(compareBlanks)
+  const inStock = blanks.filter((b) => b.total > 0)
+  const totalPieces = inStock.reduce((n, b) => n + b.total, 0)
+  const garments = [...new Set(blanks.map((b) => b.garment))]
+
+  // Choices for "which blank and size": only sizes with stock, grouped by garment.
+  const stockOptions = garments.map((garment) => ({
+    garment,
+    options: data.rows
+      .filter((r) => r.garment === garment && r.quantity > 0)
+      .sort((a, b) => compareBlanks(a, b) || BLANK_SIZES.indexOf(a.size) - BLANK_SIZES.indexOf(b.size))
+      .map((r) => ({ id: r.id, text: `${r.brand} · ${r.color} · ${r.size} (${r.quantity} on hand)` })),
+  })).filter((g) => g.options.length)
+
+  return (
+    <Section>
+      <p className="mt-3 max-w-2xl text-charcoal/75">
+        Unprinted garments on hand. Upload your inventory spreadsheet to <strong>add</strong> a delivery, then move blanks into a Shop
+        item when you print them, or use them for a custom order. Every change is saved in the history below.
+      </p>
+
+      {ok && <p role="status" className="mt-6 border border-cobalt/40 bg-cobalt/5 px-4 py-3 text-sm">{ok}</p>}
+      {error && <p role="alert" className="mt-6 border border-red-700/40 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
+
+      <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
+        <p className="font-display text-2xl">{totalPieces} <span className="text-base font-sans text-charcoal/60">pieces across {inStock.length} blanks</span></p>
+        <a href="/admin/blanks/download" className={button}>Download spreadsheet</a>
+      </div>
+
+      <div className="mt-8 grid gap-6 lg:grid-cols-3">
+        {/* Upload */}
+        <form action={uploadBlankInventory} className="border border-charcoal/15 p-5 space-y-3">
+          <h3 className="font-display text-lg">Upload a delivery</h3>
+          <p className="text-sm text-charcoal/70">The counts in the file are added to what&rsquo;s here. Rows with the same garment, brand and color are combined.</p>
+          <input type="file" name="file" required accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="block w-full text-sm" />
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="again" className="h-4 w-4" /> Upload anyway, even if this exact file was uploaded before
+          </label>
+          <button className={button}>Upload</button>
+        </form>
+
+        {/* Move to a Shop item */}
+        <form action={moveBlankToShop} className="border border-charcoal/15 p-5 space-y-3">
+          <h3 className="font-display text-lg">Printed into a Shop item</h3>
+          <BlankChoice groups={stockOptions} />
+          <label className="block text-sm">
+            <span className="block mb-1 text-charcoal/70">Became</span>
+            <select name="productId" required className={field} defaultValue="">
+              <option value="" disabled>Choose a Shop item…</option>
+              {CATEGORIES.map((c) => {
+                const items = c.products.filter((p) => p.sizes === 'adult')
+                return items.length ? (
+                  <optgroup key={c.slug} label={c.name}>
+                    {items.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </optgroup>
+                ) : null
+              })}
+            </select>
+          </label>
+          <Quantity />
+          <p className="text-xs text-charcoal/60">Same size goes into the Shop item&rsquo;s stock.</p>
+          <button className={button} disabled={!stockOptions.length}>Move to Shop</button>
+        </form>
+
+        {/* Custom order */}
+        <form action={useBlankForCustom} className="border border-charcoal/15 p-5 space-y-3">
+          <h3 className="font-display text-lg">Used for a custom order</h3>
+          <BlankChoice groups={stockOptions} />
+          <Quantity />
+          <label className="block text-sm">
+            <span className="block mb-1 text-charcoal/70">Note</span>
+            <input type="text" name="note" required maxLength={200} placeholder="e.g. Smith family reunion" className={field} />
+          </label>
+          <button className={button} disabled={!stockOptions.length}>Subtract</button>
+        </form>
+      </div>
+
+      {/* Counts */}
+      {blanks.length === 0 ? (
+        <p className="mt-10 text-charcoal/75">No blanks yet. Upload your inventory spreadsheet to get started.</p>
+      ) : (
+        garments.map((garment) => (
+          <div key={garment} className="mt-10">
+            <h3 className="text-xl border-t border-charcoal/15 pt-6">{garment}</h3>
+            <p className="mt-1 text-sm text-charcoal/60">To fix a count, change the number and click Save. The change is recorded in the history.</p>
+            <div className="mt-4 space-y-2">
+              {blanks.filter((b) => b.garment === garment).sort((a, b) => Number(b.total > 0) - Number(a.total > 0)).map((b) => (
+                <form key={b.key} action={correctBlankCounts} className={`border border-charcoal/15 p-3 flex flex-col md:flex-row md:items-center gap-3 ${b.total ? '' : 'opacity-60'}`}>
+                  <input type="hidden" name="key" value={b.key} />
+                  <div className="md:w-64 shrink-0">
+                    <p className="font-medium leading-snug">{b.brand}</p>
+                    <p className="text-sm text-charcoal/60">{b.color} · {b.total} on hand</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2 grow">
+                    {BLANK_SIZES.map((size) => (
+                      <label key={size} className="text-xs text-charcoal/70">
+                        <span className="block mb-1">{size}</span>
+                        <input type="number" name={`qty:${size}`} min={0} max={9999} defaultValue={b.counts[size] ?? 0} className="w-16 border border-charcoal/30 px-2 py-1.5 text-sm text-charcoal" />
+                      </label>
+                    ))}
+                  </div>
+                  <button className={button}>Save</button>
+                </form>
+              ))}
+            </div>
+          </div>
+        ))
+      )}
+
+      {/* History */}
+      <h3 className="mt-14 text-xl border-t border-charcoal/15 pt-6">History</h3>
+      {data.history.length === 0 ? (
+        <p className="mt-3 text-charcoal/75">Nothing yet.</p>
+      ) : (
+        <ul className="mt-4 divide-y divide-charcoal/10 text-sm">
+          {data.history.map((m) => (
+            <li key={m.id} className="py-2 flex flex-col sm:flex-row sm:gap-6">
+              <span className="text-charcoal/60 sm:w-44 shrink-0">{m.createdAt.toLocaleString('en-US', { timeZone: 'America/New_York', dateStyle: 'medium', timeStyle: 'short' })}</span>
+              <span>{describe(m)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-3 text-xs text-charcoal/60">Shows the latest 50 changes.</p>
+    </Section>
+  )
+}
+
+function describe(m: { kind: string; garment: string | null; brand: string | null; color: string | null; size: string | null; quantity: number; productId: string | null; note: string | null }) {
+  const what = `${m.size} ${m.brand} ${m.color} ${m.garment?.toLowerCase()}`
+  switch (m.kind) {
+    case 'UPLOAD':
+      return `Uploaded ${m.quantity} pieces (${m.note})`
+    case 'TO_SHOP':
+      return `Printed ${m.quantity} × ${what} → ${(m.productId && getProduct(m.productId)?.name) || m.productId}`
+    case 'CUSTOM':
+      return `Used ${m.quantity} × ${what} for custom order: ${m.note}`
+    case 'ADJUST':
+      return `Corrected ${what} by ${m.quantity > 0 ? '+' : ''}${m.quantity}`
+    default:
+      return `${m.kind} ${m.quantity}`
+  }
+}
+
+function BlankChoice({ groups }: { groups: { garment: string; options: { id: number; text: string }[] }[] }) {
+  return (
+    <label className="block text-sm">
+      <span className="block mb-1 text-charcoal/70">Blank and size</span>
+      <select name="stockId" required className={field} defaultValue="">
+        <option value="" disabled>{groups.length ? 'Choose a blank…' : 'No blanks on hand'}</option>
+        {groups.map((g) => (
+          <optgroup key={g.garment} label={g.garment}>
+            {g.options.map((o) => <option key={o.id} value={o.id}>{o.text}</option>)}
+          </optgroup>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+function Quantity() {
+  return (
+    <label className="block text-sm">
+      <span className="block mb-1 text-charcoal/70">How many</span>
+      <input type="number" name="quantity" required min={1} max={9999} className="w-28 border border-charcoal/30 px-3 py-2 text-sm" />
+    </label>
+  )
+}
+
+function Section({ children }: { children: React.ReactNode }) {
+  return (
+    <section id="blanks" className="mt-20 scroll-mt-8">
+      <h2 className="text-3xl">Blank stock</h2>
+      {children}
+    </section>
+  )
+}
