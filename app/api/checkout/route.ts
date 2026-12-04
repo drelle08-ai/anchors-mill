@@ -1,15 +1,16 @@
 import { NextResponse } from 'next/server'
 import type Stripe from 'stripe'
 import { getStripe } from '@/lib/stripe'
-import { currentPrice, getShopInventory, unitsOnHand } from '@/lib/inventory'
-import { PERSONALIZATION_PATTERN, SHIPPING_FLAT_RATE, SIZES, getProduct, sizeUpcharge } from '@/lib/products'
+import { getShopBlanks } from '@/lib/blankShop'
+import { SHIPPING_FLAT_RATE } from '@/lib/products'
+import { SHOP_DESIGN, SHOP_SIZES, blankTitle, shopPrice } from '@/lib/shop'
 
 export const runtime = 'nodejs'
 
 const MAX_LINES = 20
 const MAX_QUANTITY = 10
 
-type IncomingItem = { productId?: unknown; size?: unknown; personalization?: unknown; quantity?: unknown }
+type IncomingItem = { productId?: unknown; size?: unknown; quantity?: unknown }
 
 function siteOrigin(request: Request) {
   return process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || new URL(request.url).origin
@@ -27,61 +28,51 @@ export async function POST(request: Request) {
   if (items.length === 0) return NextResponse.json({ error: 'Your cart is empty.' }, { status: 400 })
   if (items.length > MAX_LINES) return NextResponse.json({ error: 'Too many items in your cart.' }, { status: 400 })
 
-  let inventory
+  let blanks
   try {
-    inventory = await getShopInventory()
+    blanks = await getShopBlanks()
   } catch (error) {
-    console.error('Inventory unavailable at checkout:', error)
+    console.error('Stock unavailable at checkout:', error)
     return NextResponse.json({ error: 'Checkout is unavailable right now. Please try again later.' }, { status: 503 })
   }
+  const byId = new Map(blanks.map((b) => [b.id, b]))
 
   const origin = siteOrigin(request)
-  // Units requested per product+size across all cart lines (personalized lines share stock).
+  // Units requested per blank + size across all cart lines.
   const requested = new Map<string, number>()
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = []
 
-  // Prices always come from lib/products.ts on the server, never from the browser.
+  // Prices always come from lib/shop.ts on the server, never from the browser.
   for (const item of items) {
-    const product = typeof item.productId === 'string' ? getProduct(item.productId) : undefined
+    const blank = typeof item.productId === 'string' ? byId.get(item.productId) : undefined
     const size = typeof item.size === 'string' ? item.size : ''
     const quantity = Number(item.quantity)
-    if (!product || !SIZES[product.sizes].includes(size) || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
-      return NextResponse.json({ error: 'Something in your cart is no longer available. Please remove it and try again.' }, { status: 400 })
+    if (!blank || !SHOP_SIZES.includes(size) || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
+      return NextResponse.json({ error: 'Something in your cart is no longer available. Please remove it and try again.' }, { status: 409 })
     }
 
-    if (!inventory.listed.has(product.id)) {
-      return NextResponse.json({ error: `${product.name} isn't in stock anymore. Please remove it from your cart.` }, { status: 409 })
-    }
-    const key = `${product.id}|${size}`
+    const key = `${blank.key}@@${size}`
     const wanted = (requested.get(key) ?? 0) + quantity
-    const onHand = unitsOnHand(inventory, product.id, size)
+    const onHand = blank.stock[size] ?? 0
     if (wanted > onHand) {
       const msg = onHand === 0
-        ? `${product.name} in size ${size} just sold out. Please remove it from your cart.`
-        : `Only ${onHand} left of ${product.name} in size ${size}. Please lower the quantity.`
+        ? `${SHOP_DESIGN.name} on ${blankTitle(blank.brand, blank.color)} in size ${size} just sold out. Please remove it from your cart.`
+        : `Only ${onHand} left of ${SHOP_DESIGN.name} on ${blankTitle(blank.brand, blank.color)} in size ${size}. Please lower the quantity.`
       return NextResponse.json({ error: msg }, { status: 409 })
     }
     requested.set(key, wanted)
 
-    let personalization = ''
-    if (product.personalize) {
-      personalization = typeof item.personalization === 'string' ? item.personalization.trim().replace(/\s+/g, ' ') : ''
-      if (!PERSONALIZATION_PATTERN.test(personalization)) {
-        return NextResponse.json({ error: `Please add a valid name for the ${product.name}.` }, { status: 400 })
-      }
-    }
-
-    const imageUrl = product.image.startsWith('http') ? product.image : `${origin}${product.image}`
+    const imageUrl = SHOP_DESIGN.image
     lineItems.push({
       quantity,
       price_data: {
         currency: 'usd',
-        unit_amount: currentPrice(inventory, product) + sizeUpcharge(size), // sale price when on sale, plus 2XL+ upcharge
+        unit_amount: shopPrice(size), // base price plus the 2XL and 3XL upcharge
         product_data: {
-          name: `${product.name} (${size})${personalization ? `: "${personalization}"` : ''}`,
+          name: `${SHOP_DESIGN.name} (${size}), ${blankTitle(blank.brand, blank.color)}`,
           // Stripe can only show images it can reach over HTTPS.
-          ...(imageUrl.startsWith('https://') ? { images: [imageUrl] } : {}),
-          metadata: { product_id: product.id, size, ...(personalization ? { personalization } : {}) },
+          ...(imageUrl.startsWith('https://') ? { images: [imageUrl] } : { images: [`${origin}${imageUrl}`] }),
+          metadata: { product_id: blank.id, size, blank: blank.key },
         },
       },
     })
@@ -103,8 +94,8 @@ export async function POST(request: Request) {
         },
       ],
       phone_number_collection: { enabled: true },
-      // What to subtract from stock once paid: one "productId|size|qty" entry per product+size.
-      metadata: Object.fromEntries([...requested].map(([key, qty], i) => [`stock_${i}`, `${key}|${qty}`])),
+      // What to subtract from blank stock once paid: "blankKey@@size@@qty" per blank + size.
+      metadata: Object.fromEntries([...requested].map(([key, qty], i) => [`stock_${i}`, `${key}@@${qty}`])),
       success_url: `${origin}/shop/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/cart`,
       integration_identifier: 'anchors-mill-shop-kqvhtmrz',

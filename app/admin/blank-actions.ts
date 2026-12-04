@@ -69,59 +69,6 @@ export async function uploadBlankInventory(formData: FormData) {
   done('ok', [`Added ${parsed.total} pieces across ${parsed.blanks.length} blanks from ${file.name}.`, ...parsed.skipped].join(' '))
 }
 
-/**
- * Takes printed blanks out of blank stock and adds them to a Shop item's stock, same size.
- * The item is listed in the Shop unless the owners hid it while it had stock.
- */
-export async function moveBlankToShop(formData: FormData) {
-  if (!isAdmin()) redirect('/admin')
-  const stockId = Number(formData.get('stockId'))
-  const quantity = units(formData.get('quantity'))
-  const product = getProduct(String(formData.get('productId') ?? ''))
-  if (!Number.isInteger(stockId)) done('error', 'Choose which blank and size you printed.')
-  if (!quantity) done('error', 'Enter how many you printed (a whole number).')
-  if (!product) done('error', 'Choose the Shop item they became.')
-
-  const blank = await prisma.blankStock.findUnique({ where: { id: stockId } })
-  if (!blank) done('error', 'That blank wasn’t found. Please try again.')
-  if (!SIZES[product.sizes].includes(blank.size)) done('error', `${product.name} doesn’t come in size ${blank.size}.`)
-
-  try {
-    await prisma.$transaction(async (tx) => {
-      // Only subtract if there are enough on hand right now.
-      const taken = await tx.blankStock.updateMany({ where: { id: blank.id, quantity: { gte: quantity } }, data: { quantity: { decrement: quantity } } })
-      if (taken.count !== 1) throw new NotEnough()
-
-      const [listing, levels] = await Promise.all([
-        tx.shopListing.findUnique({ where: { productId: product.id } }),
-        tx.stockLevel.findMany({ where: { productId: product.id } }),
-      ])
-      // Hidden on purpose = not listed while it still had stock. Otherwise, adding stock lists it.
-      const hiddenOnPurpose = listing && !listing.listed && levels.some((l) => l.quantity > 0)
-      await tx.stockLevel.upsert({
-        where: { productId_size: { productId: product.id, size: blank.size } },
-        create: { productId: product.id, size: blank.size, quantity },
-        update: { quantity: { increment: quantity } },
-      })
-      await tx.shopListing.upsert({
-        where: { productId: product.id },
-        create: { productId: product.id, listed: true },
-        update: hiddenOnPurpose ? {} : { listed: true },
-      })
-      await tx.blankMovement.create({
-        data: { kind: 'TO_SHOP', garment: blank.garment, brand: blank.brand, color: blank.color, size: blank.size, quantity, productId: product.id },
-      })
-    })
-  } catch (e) {
-    if (e instanceof NotEnough) done('error', `Not enough on hand: ${blank.brand} ${blank.color} ${blank.size} has ${blank.quantity}.`)
-    throw e
-  }
-
-  revalidatePath('/admin')
-  revalidatePath('/shop')
-  done('ok', `Moved ${quantity} × ${blank.size} ${blank.brand} ${blank.color} into ${product.name}.`)
-}
-
 /** Takes blanks out of stock for a custom order and records a short note. */
 export async function useBlankForCustom(formData: FormData) {
   if (!isAdmin()) redirect('/admin')

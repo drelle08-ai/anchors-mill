@@ -56,29 +56,42 @@ async function fulfillOrder(session: Stripe.Checkout.Session) {
 }
 
 async function subtractStock(session: Stripe.Checkout.Session) {
+  // Metadata values look like "blankKey@@size@@qty" (see app/api/checkout/route.ts).
   const entries = Object.entries(session.metadata ?? {})
     .filter(([key]) => key.startsWith('stock_'))
     .map(([, value]) => {
-      const [productId, size, qty] = value.split('|')
-      return { productId, size, quantity: Number(qty) }
+      const [key, size, qty] = value.split('@@')
+      return { key, size, quantity: Number(qty) }
     })
-    .filter((e) => e.productId && e.size && Number.isInteger(e.quantity) && e.quantity > 0)
+    .filter((e) => e.key && e.size && Number.isInteger(e.quantity) && e.quantity > 0)
   if (entries.length === 0) return
 
   try {
     await prisma.$transaction(async (tx) => {
       // Throws a unique-constraint error if this order was already counted.
       await tx.processedOrder.create({ data: { sessionId: session.id } })
-      for (const { productId, size, quantity } of entries) {
-        const updated = await tx.stockLevel.updateMany({
-          where: { productId, size, quantity: { gte: quantity } },
+      for (const { key, size, quantity } of entries) {
+        const row = await tx.blankStock.findUnique({ where: { key_size: { key, size } } })
+        const updated = await tx.blankStock.updateMany({
+          where: { key, size, quantity: { gte: quantity } },
           data: { quantity: { decrement: quantity } },
         })
         if (updated.count === 0) {
           // Two shoppers bought the last units at the same time: stop at 0 and flag it.
-          await tx.stockLevel.updateMany({ where: { productId, size }, data: { quantity: 0 } })
-          console.warn(`OVERSOLD ${productId} ${size} on order ${session.id}: check stock before shipping.`)
+          await tx.blankStock.updateMany({ where: { key, size }, data: { quantity: 0 } })
+          console.warn(`OVERSOLD ${key} ${size} on order ${session.id}: check stock before shipping.`)
         }
+        await tx.blankMovement.create({
+          data: {
+            kind: 'SOLD',
+            garment: row?.garment ?? null,
+            brand: row?.brand ?? null,
+            color: row?.color ?? null,
+            size,
+            quantity,
+            note: `Order ${session.id}`,
+          },
+        })
       }
     })
   } catch (error) {

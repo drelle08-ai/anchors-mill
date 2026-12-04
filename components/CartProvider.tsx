@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { getProduct } from '@/lib/products'
+import { isShopItemId, SHOP_DESIGN } from '@/lib/shop'
 
 export type CartItem = {
   productId: string
@@ -35,12 +35,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
   const [ready, setReady] = useState(false)
 
-  // Load the saved cart once, dropping anything that no longer exists in lib/products.ts.
+  // Load the saved cart once, dropping anything that isn't a Shop item.
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
       if (Array.isArray(saved)) {
-        setItems(saved.filter((i: CartItem) => i && getProduct(i.productId) && i.quantity > 0))
+        setItems(saved.filter((i: CartItem) => i && isShopItemId(i.productId) && i.quantity > 0))
       }
     } catch {
       // Ignore a corrupt saved cart.
@@ -79,7 +79,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(() => {
     const count = items.reduce((sum, i) => sum + i.quantity, 0)
-    const subtotal = items.reduce((sum, i) => sum + (getProduct(i.productId)?.price ?? 0) * i.quantity, 0)
+    const subtotal = items.reduce((sum, i) => sum + SHOP_DESIGN.price * i.quantity, 0)
     return { items, count, subtotal, ready, addItem, setQuantity, removeItem, clear }
   }, [items, ready, addItem, setQuantity, removeItem, clear])
 

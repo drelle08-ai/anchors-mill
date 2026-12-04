@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { BLANK_SIZES, compareBlanks } from '@/lib/blanks'
 import { CATEGORIES, getProduct } from '@/lib/products'
-import { correctBlankCounts, moveBlankToShop, uploadBlankInventory, useBlankForCustom } from './blank-actions'
+import { correctBlankCounts, uploadBlankInventory, useBlankForCustom } from './blank-actions'
 
 const label = 'text-[11px] font-medium uppercase tracking-[0.22em]'
 const button = `${label} border border-charcoal px-4 py-2 text-charcoal hover:bg-charcoal hover:text-white transition-colors`
@@ -58,8 +58,8 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
   return (
     <Section>
       <p className="mt-3 max-w-2xl text-charcoal/75">
-        Unprinted garments on hand. Upload your inventory spreadsheet to <strong>add</strong> a delivery, then move blanks into a Shop
-        item when you print them, or use them for a custom order. Every change is saved in the history below.
+        Unprinted garments on hand, and the stock the Shop sells from. Upload your inventory spreadsheet to <strong>add</strong> a delivery,
+        or use blanks for a custom order. Every change, including each Shop sale, is saved in the history below.
       </p>
 
       {ok && <p role="status" className="mt-6 border border-cobalt/40 bg-cobalt/5 px-4 py-3 text-sm">{ok}</p>}
@@ -80,29 +80,6 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
             <input type="checkbox" name="again" className="h-4 w-4" /> Upload anyway, even if this exact file was uploaded before
           </label>
           <button className={button}>Upload</button>
-        </form>
-
-        {/* Move to a Shop item */}
-        <form action={moveBlankToShop} className="border border-charcoal/15 p-5 space-y-3">
-          <h3 className="font-display text-lg">Printed into a Shop item</h3>
-          <BlankChoice groups={stockOptions} />
-          <label className="block text-sm">
-            <span className="block mb-1 text-charcoal/70">Became</span>
-            <select name="productId" required className={field} defaultValue="">
-              <option value="" disabled>Choose a Shop item…</option>
-              {CATEGORIES.map((c) => {
-                const items = c.products.filter((p) => p.sizes === 'adult')
-                return items.length ? (
-                  <optgroup key={c.slug} label={c.name}>
-                    {items.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </optgroup>
-                ) : null
-              })}
-            </select>
-          </label>
-          <Quantity />
-          <p className="text-xs text-charcoal/60">Same size goes into the Shop item&rsquo;s stock.</p>
-          <button className={button} disabled={!stockOptions.length}>Move to Shop</button>
         </form>
 
         {/* Custom order */}
