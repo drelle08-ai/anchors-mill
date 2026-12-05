@@ -10,12 +10,12 @@ import { regularItemPrice, itemPrice } from '@/lib/shop'
 export default function CartPage() {
   const { items, ready, setQuantity, removeItem } = useCart()
   // Names and images for the items in stock; the cart keeps working while this loads.
-  const [catalog, setCatalog] = useState<Record<string, { label: string; image: string; salePrice: number | null }> | null>(null)
+  const [catalog, setCatalog] = useState<Record<string, { label: string; image: string; price: number; salePrice: number | null }> | null>(null)
   useEffect(() => {
     fetch('/api/shop-items').then((r) => r.json()).then((d) => setCatalog(d.items ?? {})).catch(() => setCatalog({}))
   }, [])
   /** Price per piece: base price plus the 2XL+ upcharge. */
-  const priceOf = (productId: string, size: string) => itemPrice(catalog?.[productId]?.salePrice ?? undefined, size)
+  const priceOf = (productId: string, size: string) => itemPrice(catalog?.[productId]?.price ?? 2500, catalog?.[productId]?.salePrice ?? undefined, size)
   const money = (cents: number) => formatPrice(cents)
   const subtotal = items.reduce((sum, i) => sum + priceOf(i.productId, i.size) * i.quantity, 0)
   const [loading, setLoading] = useState(false)
@@ -62,7 +62,7 @@ export default function CartPage() {
                   const key = itemKey(item)
                   const info = catalog?.[item.productId]
                   const unit = priceOf(item.productId, item.size)
-                  const regular = regularItemPrice(item.size)
+                  const regular = regularItemPrice(catalog?.[item.productId]?.price ?? 2500, item.size)
                   return (
                     <li key={key} className="flex gap-5 py-6">
                       {info ? <img src={info.image} alt="" className="w-24 h-28 object-cover bg-mist flex-none" /> : <div className="w-24 h-28 bg-mist flex-none" />}

@@ -7,7 +7,7 @@ import { prisma } from '@/lib/db'
 import { isAdmin } from '@/lib/admin-auth'
 import { BLANK_SIZES, blankKey, parseInventoryFile, type ParseResult } from '@/lib/blanks'
 import { SIZES } from '@/lib/products'
-import { SHOP_SIZES, SHOP_DESIGN, blankTitle, shopItemId } from '@/lib/shop'
+import { SHOP_SIZES, blankTitle, designBySlug, shopItemId } from '@/lib/shop'
 
 const MAX_UNITS = 9999
 const MAX_FILE_BYTES = 1024 * 1024 // well above a normal inventory sheet (a few KB)
@@ -81,11 +81,14 @@ export async function moveBlankToShop(formData: FormData) {
   if (!Number.isInteger(stockId)) done('error', 'Choose which blank and size you printed.')
   if (!quantity) done('error', 'Enter how many you printed (a whole number).')
 
+  const design = designBySlug(String(formData.get('designSlug') ?? ''))
+  if (!design) done('error', 'Choose the design you printed.')
+
   const blank = await prisma.blankStock.findUnique({ where: { id: stockId } })
   if (!blank) done('error', 'That blank wasn’t found. Please try again.')
   if (!SHOP_SIZES.includes(blank.size)) done('error', `The Shop doesn’t sell size ${blank.size}.`)
 
-  const productId = shopItemId(blank.key)
+  const productId = shopItemId(design.slug, blank.key)
   try {
     await prisma.$transaction(async (tx) => {
       // Only move pieces if there are enough blanks on hand right now.
@@ -108,7 +111,7 @@ export async function moveBlankToShop(formData: FormData) {
 
   revalidatePath('/admin')
   revalidatePath('/shop')
-  done('ok', `Printed ${quantity} × ${blank.size} ${blankTitle(blank.brand, blank.color)} as ${SHOP_DESIGN.name} for sale.`)
+  done('ok', `Printed ${quantity} × ${blank.size} ${blankTitle(blank.brand, blank.color)} as ${design.name} for sale.`)
 }
 
 /** Takes blanks out of stock for a custom order and records a short note. */

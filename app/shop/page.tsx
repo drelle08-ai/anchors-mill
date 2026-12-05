@@ -1,9 +1,9 @@
 import Link from 'next/link'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
-import { getShopBlanks, type ShopBlank } from '@/lib/blankShop'
+import { getShopItems, type ShopItem } from '@/lib/blankShop'
 import { SHIPPING_FLAT_RATE, formatPrice } from '@/lib/products'
-import { SHOP_DESIGN, blankTitle, itemPrice, regularItemPrice } from '@/lib/shop'
+import { blankTitle, itemPrice, regularItemPrice } from '@/lib/shop'
 
 // Stock changes with every sale, so this page is built on each visit.
 export const dynamic = 'force-dynamic'
@@ -22,8 +22,8 @@ const GARMENT_LABELS: Record<string, string> = {
 }
 
 /** Garment types in a fixed order, with anything else after them, alphabetically. */
-function sections(blanks: ShopBlank[]) {
-  const groups = new Map<string, ShopBlank[]>()
+function sections(blanks: ShopItem[]) {
+  const groups = new Map<string, ShopItem[]>()
   for (const b of blanks) {
     const name = GARMENT_LABELS[b.garment.toLowerCase()] ?? b.garment
     groups.set(name, [...(groups.get(name) ?? []), b])
@@ -33,9 +33,9 @@ function sections(blanks: ShopBlank[]) {
 }
 
 export default async function ShopPage() {
-  let blanks: ShopBlank[] | null = null
+  let blanks: ShopItem[] | null = null
   try {
-    blanks = await getShopBlanks()
+    blanks = await getShopItems()
   } catch (error) {
     console.error('Shop unavailable:', error)
   }
@@ -48,9 +48,9 @@ export default async function ShopPage() {
       <section className="px-6 lg:px-10 pt-16 pb-12">
         <div className="max-w-7xl mx-auto">
           <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-cobalt mb-6">Shop</p>
-          <h1>{SHOP_DESIGN.name}</h1>
+          <h1>In stock, ready to ship</h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-charcoal/75">
-            Choose a garment and color, then your size. In-stock pieces are ready to ship.{' '}
+            Choose a design, garment and color, then your size. In-stock pieces are ready to ship.{' '}
             {formatPrice(SHIPPING_FLAT_RATE)} flat-rate shipping within the US.
           </p>
         </div>
@@ -73,21 +73,21 @@ export default async function ShopPage() {
             <div className="max-w-7xl mx-auto">
               <h2 className="text-2xl md:text-3xl border-t border-charcoal/15 pt-10 mb-8">{name}</h2>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-12">
-                {items.map((blank) => (
-                  <Link key={blank.id} href={`/shop/${blank.id}`} className="group block">
+                {items.map((item) => (
+                  <Link key={item.id} href={`/shop/${item.id}`} className="group block">
                     <div className="aspect-[4/5] overflow-hidden bg-mist">
-                      <img src={SHOP_DESIGN.image} alt={`${SHOP_DESIGN.name}, ${blankTitle(blank.brand, blank.color)}`} loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                      <img src={item.image} alt={`${item.designName}, ${blankTitle(item.brand, item.color)}`} loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     </div>
-                    <p className="mt-4 font-display text-lg leading-snug">{SHOP_DESIGN.name}</p>
-                    <p className="text-sm text-charcoal/70">{blankTitle(blank.brand, blank.color)}</p>
+                    <p className="mt-4 font-display text-lg leading-snug">{item.designName}</p>
+                    <p className="text-sm text-charcoal/70">{blankTitle(item.brand, item.color)}</p>
                     <p className="mt-1 text-sm font-medium">
-                      {itemPrice(blank.salePrice, 'S') < regularItemPrice('S') ? (
+                      {itemPrice(item.price, item.salePrice, 'S') < regularItemPrice(item.price, 'S') ? (
                         <>
-                          <span className="text-red-700">{formatPrice(itemPrice(blank.salePrice, 'S'))}</span>{' '}
-                          <s className="text-charcoal/50">{formatPrice(regularItemPrice('S'))}</s>
+                          <span className="text-red-700">{formatPrice(itemPrice(item.price, item.salePrice, 'S'))}</span>{' '}
+                          <s className="text-charcoal/50">{formatPrice(regularItemPrice(item.price, 'S'))}</s>
                         </>
                       ) : (
-                        formatPrice(regularItemPrice('S'))
+                        formatPrice(regularItemPrice(item.price, 'S'))
                       )}
                     </p>
                   </Link>

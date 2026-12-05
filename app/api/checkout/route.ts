@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server'
 import type Stripe from 'stripe'
 import { getStripe } from '@/lib/stripe'
-import { getShopBlanks } from '@/lib/blankShop'
+import { getShopItems } from '@/lib/blankShop'
 import { SHIPPING_FLAT_RATE } from '@/lib/products'
-import { SHOP_DESIGN, SHOP_SIZES, blankTitle, itemPrice } from '@/lib/shop'
+import { SHOP_SIZES, blankTitle, itemPrice } from '@/lib/shop'
 
 export const runtime = 'nodejs'
 
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
 
   let blanks
   try {
-    blanks = await getShopBlanks()
+    blanks = await getShopItems()
   } catch (error) {
     console.error('Stock unavailable at checkout:', error)
     return NextResponse.json({ error: 'Checkout is unavailable right now. Please try again later.' }, { status: 503 })
@@ -51,25 +51,25 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Something in your cart is no longer available. Please remove it and try again.' }, { status: 409 })
     }
 
-    const key = `${blank.key}@@${size}`
+    const key = `${blank.id}@@${blank.key}@@${size}`
     const wanted = (requested.get(key) ?? 0) + quantity
     const onHand = blank.stock[size] ?? 0
     if (wanted > onHand) {
       const msg = onHand === 0
-        ? `${SHOP_DESIGN.name} on ${blankTitle(blank.brand, blank.color)} in size ${size} just sold out. Please remove it from your cart.`
-        : `Only ${onHand} left of ${SHOP_DESIGN.name} on ${blankTitle(blank.brand, blank.color)} in size ${size}. Please lower the quantity.`
+        ? `${blank.designName} on ${blankTitle(blank.brand, blank.color)} in size ${size} just sold out. Please remove it from your cart.`
+        : `Only ${onHand} left of ${blank.designName} on ${blankTitle(blank.brand, blank.color)} in size ${size}. Please lower the quantity.`
       return NextResponse.json({ error: msg }, { status: 409 })
     }
     requested.set(key, wanted)
 
-    const imageUrl = SHOP_DESIGN.image
+    const imageUrl = blank.image
     lineItems.push({
       quantity,
       price_data: {
         currency: 'usd',
-        unit_amount: itemPrice(blank.salePrice, size), // sale price when on sale, plus the 2XL and 3XL upcharge
+        unit_amount: itemPrice(blank.price, blank.salePrice, size), // sale price when on sale, plus the 2XL and 3XL upcharge
         product_data: {
-          name: `${SHOP_DESIGN.name} (${size}), ${blankTitle(blank.brand, blank.color)}`,
+          name: `${blank.designName} (${size}), ${blankTitle(blank.brand, blank.color)}`,
           // Stripe can only show images it can reach over HTTPS.
           ...(imageUrl.startsWith('https://') ? { images: [imageUrl] } : { images: [`${origin}${imageUrl}`] }),
           metadata: { product_id: blank.id, size, blank: blank.key },
@@ -94,7 +94,7 @@ export async function POST(request: Request) {
         },
       ],
       phone_number_collection: { enabled: true },
-      // What to subtract from blank stock once paid: "blankKey@@size@@qty" per blank + size.
+      // What to subtract from printed stock once paid: "itemId@@blankKey@@size@@qty" per item + size.
       metadata: Object.fromEntries([...requested].map(([key, qty], i) => [`stock_${i}`, `${key}@@${qty}`])),
       success_url: `${origin}/shop/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/cart`,

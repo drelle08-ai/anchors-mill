@@ -3,7 +3,6 @@ import type Stripe from 'stripe'
 import { Prisma } from '@prisma/client'
 import { getStripe } from '@/lib/stripe'
 import { prisma } from '@/lib/db'
-import { shopItemId } from '@/lib/shop'
 
 export const runtime = 'nodejs'
 
@@ -57,22 +56,21 @@ async function fulfillOrder(session: Stripe.Checkout.Session) {
 }
 
 async function subtractStock(session: Stripe.Checkout.Session) {
-  // Metadata values look like "blankKey@@size@@qty" (see app/api/checkout/route.ts).
+  // Metadata values look like "itemId@@blankKey@@size@@qty" (see app/api/checkout/route.ts).
   const entries = Object.entries(session.metadata ?? {})
     .filter(([key]) => key.startsWith('stock_'))
     .map(([, value]) => {
-      const [key, size, qty] = value.split('@@')
-      return { key, size, quantity: Number(qty) }
+      const [productId, key, size, qty] = value.split('@@')
+      return { productId, key, size, quantity: Number(qty) }
     })
-    .filter((e) => e.key && e.size && Number.isInteger(e.quantity) && e.quantity > 0)
+    .filter((e) => e.productId && e.key && e.size && Number.isInteger(e.quantity) && e.quantity > 0)
   if (entries.length === 0) return
 
   try {
     await prisma.$transaction(async (tx) => {
       // Throws a unique-constraint error if this order was already counted.
       await tx.processedOrder.create({ data: { sessionId: session.id } })
-      for (const { key, size, quantity } of entries) {
-        const productId = shopItemId(key)
+      for (const { productId, key, size, quantity } of entries) {
         const row = await tx.blankStock.findFirst({ where: { key }, select: { garment: true, brand: true, color: true } })
         const updated = await tx.stockLevel.updateMany({
           where: { productId, size, quantity: { gte: quantity } },

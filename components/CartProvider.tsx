@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { isShopItemId, SHOP_DESIGN } from '@/lib/shop'
+import { isShopItemId } from '@/lib/shop'
 
 export type CartItem = {
   productId: string
@@ -13,7 +13,6 @@ export type CartItem = {
 type CartContextValue = {
   items: CartItem[]
   count: number
-  subtotal: number
   ready: boolean
   addItem: (item: Omit<CartItem, 'quantity'>, quantity?: number) => void
   setQuantity: (key: string, quantity: number) => void
@@ -79,8 +78,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(() => {
     const count = items.reduce((sum, i) => sum + i.quantity, 0)
-    const subtotal = items.reduce((sum, i) => sum + SHOP_DESIGN.price * i.quantity, 0)
-    return { items, count, subtotal, ready, addItem, setQuantity, removeItem, clear }
+    return { items, count, ready, addItem, setQuantity, removeItem, clear }
   }, [items, ready, addItem, setQuantity, removeItem, clear])
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

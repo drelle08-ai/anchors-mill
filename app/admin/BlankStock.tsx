@@ -3,8 +3,8 @@ import { prisma } from '@/lib/db'
 import { BLANK_SIZES, compareBlanks } from '@/lib/blanks'
 import { correctBlankCounts, moveBlankToShop, uploadBlankInventory, useBlankForCustom } from './blank-actions'
 import { returnToBlank, setShopSale } from './printed-actions'
-import { getShopBlanks } from '@/lib/blankShop'
-import { SHOP_DESIGN, SHOP_SIZES, blankTitle } from '@/lib/shop'
+import { getShopItems } from '@/lib/blankShop'
+import { SHOP_DESIGNS, SHOP_SIZES, blankTitle } from '@/lib/shop'
 
 const label = 'text-[11px] font-medium uppercase tracking-[0.22em]'
 const button = `${label} border border-charcoal px-4 py-2 text-charcoal hover:bg-charcoal hover:text-white transition-colors`
@@ -45,9 +45,9 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
   }
   const blanks = [...byKey.values()].sort(compareBlanks)
   // Printed pieces the Shop sells (read-only here; moved in and out by the forms below).
-  let printed: Awaited<ReturnType<typeof getShopBlanks>> = []
+  let printed: Awaited<ReturnType<typeof getShopItems>> = []
   try {
-    printed = await getShopBlanks()
+    printed = await getShopItems()
   } catch (e) {
     console.error('Printed stock unavailable:', e)
   }
@@ -91,7 +91,7 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
                 <li key={b.id} className="py-4 space-y-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-medium">
-                      {SHOP_DESIGN.name} · {blankTitle(b.brand, b.color)}
+                      {b.designName} · {blankTitle(b.brand, b.color)}
                       {b.salePrice != null && <span className="ml-2 text-xs font-medium text-red-700">On sale: ${(b.salePrice / 100).toFixed(2)}</span>}
                     </span>
                     <span className="text-charcoal/70">{sizes.map((s) => `${s} ${b.stock[s]}`).join(' · ')}</span>
@@ -99,15 +99,16 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
 
                   <div className="flex flex-wrap items-end gap-6">
                     <form action={setShopSale} className="flex items-end gap-2">
-                      <input type="hidden" name="key" value={b.key} />
+                      <input type="hidden" name="productId" value={b.id} />
                       <label className="text-xs text-charcoal/70">
                         Sale price $
-                        <input type="text" inputMode="decimal" name="salePrice" defaultValue={b.salePrice != null ? String(b.salePrice / 100) : ''} placeholder={`regular $${SHOP_DESIGN.price / 100}`} className="mt-1 block w-32 border border-charcoal/30 px-2 py-2 text-sm" />
+                        <input type="text" inputMode="decimal" name="salePrice" defaultValue={b.salePrice != null ? String(b.salePrice / 100) : ''} placeholder={`regular $${(b.price / 100).toFixed(0)}`} className="mt-1 block w-32 border border-charcoal/30 px-2 py-2 text-sm" />
                       </label>
                       <button className={button}>Save sale</button>
                     </form>
 
                     <form action={returnToBlank} className="flex items-end gap-2">
+                      <input type="hidden" name="productId" value={b.id} />
                       <input type="hidden" name="key" value={b.key} />
                       <label className="text-xs text-charcoal/70">
                         Move back to blank
@@ -144,7 +145,14 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
         {/* Printed for the Shop */}
         <form action={moveBlankToShop} className="border border-charcoal/15 p-5 space-y-3">
           <h3 className="font-display text-lg">Printed for the Shop</h3>
-          <p className="text-sm text-charcoal/70">Moves blanks into printed {SHOP_DESIGN.name} pieces, which are what the Shop sells.</p>
+          <p className="text-sm text-charcoal/70">Moves blanks into printed pieces, which are what the Shop sells.</p>
+          <label className="block text-sm">
+            <span className="block mb-1 text-charcoal/70">Design</span>
+            <select name="designSlug" required className={field} defaultValue="">
+              <option value="" disabled>Choose a design…</option>
+              {SHOP_DESIGNS.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
+            </select>
+          </label>
           <BlankChoice groups={stockOptions} />
           <Quantity />
           <button className={button} disabled={!stockOptions.length}>Move to Shop</button>

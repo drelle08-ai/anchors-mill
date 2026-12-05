@@ -4,34 +4,34 @@ import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { AddToCart } from '@/components/AddToCart'
 import { ProductGallery } from '@/components/ProductGallery'
-import { getShopBlank, getShopBlanks, type ShopBlank } from '@/lib/blankShop'
+import { getShopItem, getShopItems, type ShopItem } from '@/lib/blankShop'
 import { SHIPPING_FLAT_RATE, formatPrice, type Product } from '@/lib/products'
-import { SHOP_DESIGN, blankTitle } from '@/lib/shop'
+import { blankTitle } from '@/lib/shop'
 
 // Stock changes with every sale, so this page is built on each visit.
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: { id: string } }) {
-  const blank = await getShopBlank(params.id).catch(() => undefined)
-  return blank ? { title: `${SHOP_DESIGN.name} ${blankTitle(blank.brand, blank.color)} - Anchor's Mill` } : {}
+  const item = await getShopItem(params.id).catch(() => undefined)
+  return item ? { title: `${item.designName} ${blankTitle(item.brand, item.color)} - Anchor's Mill` } : {}
 }
 
 const label = 'text-[11px] font-medium uppercase tracking-[0.22em]'
 
 export default async function ProductPage({ params }: { params: { id: string } }) {
-  const blank = await getShopBlank(params.id)
-  if (!blank) notFound()
-  const others = await getShopBlanks()
+  const item = await getShopItem(params.id)
+  if (!item) notFound()
+  const others = await getShopItems()
 
   // AddToCart works from a Product; this is the design on this blank.
   const product: Product = {
-    id: blank.id,
-    name: SHOP_DESIGN.name,
-    image: SHOP_DESIGN.image,
-    price: SHOP_DESIGN.price,
+    id: item.id,
+    name: item.designName,
+    image: item.image,
+    price: item.price,
     sizes: 'adult',
   }
-  const stock = blank.stock
+  const stock = item.stock
 
   return (
     <main className="min-h-screen bg-white">
@@ -44,12 +44,12 @@ export default async function ProductPage({ params }: { params: { id: string } }
           </Link>
 
           <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-16">
-            <ProductGallery images={[SHOP_DESIGN.image]} alt={SHOP_DESIGN.name} badge={null} />
+            <ProductGallery images={[item.image]} alt={item.designName} badge={null} />
 
             <div>
-              <h1 className="text-3xl md:text-4xl leading-tight">{SHOP_DESIGN.name}</h1>
-              <AddToCart product={product} stock={stock} salePrice={blank.salePrice}>
-                <BlankChoice current={blank} options={others} />
+              <h1 className="text-3xl md:text-4xl leading-tight">{item.designName}</h1>
+              <AddToCart product={product} stock={stock} salePrice={item.salePrice}>
+                <BlankChoice current={item} options={others} />
               </AddToCart>
               <p className="text-sm text-charcoal/60">{formatPrice(SHIPPING_FLAT_RATE)} flat-rate shipping within the US.</p>
             </div>
@@ -63,14 +63,14 @@ export default async function ProductPage({ params }: { params: { id: string } }
 }
 
 /** Garment and color picker: each in-stock blank is a link to its own page. */
-function BlankChoice({ current, options }: { current: ShopBlank; options: ShopBlank[] }) {
+function BlankChoice({ current, options }: { current: ShopItem; options: ShopItem[] }) {
   return (
     <div className="mt-8">
       <p className={`${label} text-charcoal`}>
         Garment &amp; color: <span className="normal-case tracking-normal text-sm font-normal">{blankTitle(current.brand, current.color)}</span>
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        {options.map((b) => (
+        {options.filter((b) => b.designSlug === current.designSlug).map((b) => (
           <Link
             key={b.id}
             href={`/shop/${b.id}`}
