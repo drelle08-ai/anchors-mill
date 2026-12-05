@@ -53,4 +53,5 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'faith--hoodie-port-company-black': '/products/blanks/faith--hoodie-port-company-black.png',
   'faith--hoodie-port-company-heather-oatmeal': '/products/blanks/faith--hoodie-port-company-heather-oatmeal.png',
   'faith--hoodie-shaka-wear-fleece-charcoal': '/products/blanks/faith--hoodie-shaka-wear-fleece-charcoal.webp',
+  'faith--hoodie-shaka-wear-fleece-heather-gray': '/products/blanks/faith--hoodie-shaka-wear-fleece-heather-gray.webp',
 }
