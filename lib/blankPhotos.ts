@@ -1,0 +1,7 @@
+/**
+ * Photos of each design on each blank color. Key = Shop item id (design slug + "--" + blank slug),
+ * value = the photo's path under public/. Items without an entry show the design's default photo.
+ *
+ * To add a photo: save it in public/products/blanks/ with the item id as its file name, then add a line here.
+ */
+export const BLANK_PHOTOS: Record<string, string> = {}
