@@ -37,6 +37,7 @@ export default async function AdminPage({ searchParams }: { searchParams: { erro
     <Shell signOut>
       <nav className="mb-10 flex flex-wrap gap-x-8 gap-y-3">
         <a href="#blanks" className={`${label} hover:text-cobalt`}>Blank stock</a>
+        <a href="/admin/invoices" className={`${label} hover:text-cobalt`}>Invoices</a>
         <a href="#requests" className={`${label} hover:text-cobalt`}>Quote requests{newCount ? ` (${newCount} new)` : ''}</a>
       </nav>
 

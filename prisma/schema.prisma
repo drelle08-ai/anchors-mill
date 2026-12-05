@@ -182,3 +182,26 @@ model BlankMovement {
   @@index([createdAt])
   @@index([fileHash])
 }
+
+// ---- Invoices (sent from /admin/invoices) ----
+
+model Invoice {
+  id              Int      @id @default(autoincrement())
+  createdAt       DateTime @default(now())
+  customerName    String
+  email           String
+  phone           String?
+  /// Line items: { description, quantity, unitCents, productId?, size? }
+  lines           Json
+  shippingCents   Int
+  totalCents      Int
+  /// "due_on_receipt" or "net_15"
+  terms           String
+  /// True when the shop items were moved out of printed stock when the invoice was sent.
+  stockMoved      Boolean  @default(false)
+  stripeInvoiceId String?
+  hostedUrl       String?
+  status          String   @default("SENT")
+
+  @@index([createdAt])
+}
