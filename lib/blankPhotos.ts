@@ -8,4 +8,5 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'jesus-over-everything--t-shirt-bella-canvas-black': '/products/blanks/jesus-over-everything--t-shirt-bella-canvas-black.png',
   'jesus-over-everything--t-shirt-comfort-colors-black': '/products/blanks/jesus-over-everything--t-shirt-comfort-colors-black.webp',
   'jesus-over-everything--t-shirt-comfort-colors-gray': '/products/blanks/jesus-over-everything--t-shirt-comfort-colors-gray.webp',
+  'jesus-over-everything--t-shirt-gildan-off-white': '/products/blanks/jesus-over-everything--t-shirt-gildan-off-white.webp',
 }
