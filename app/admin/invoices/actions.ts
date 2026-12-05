@@ -6,6 +6,7 @@ import { prisma } from '@/lib/db'
 import { isAdmin } from '@/lib/admin-auth'
 import { sendStripeInvoice, type InvoiceLine } from '@/lib/invoices'
 import { SHOP_DESIGNS, SHOP_SIZES, blankTitle, designBySlug, itemPrice, shopItemId } from '@/lib/shop'
+import { getBlankPrice } from '@/lib/blankShop'
 
 const LINE_COUNT = 5
 const MAX_QTY = 500
@@ -59,7 +60,7 @@ export async function createInvoice(formData: FormData) {
       lines.push({
         description: `${design!.name} (${row!.size}), ${blankTitle(row!.brand, row!.color)}`,
         quantity,
-        unitCents: itemPrice(design!.price, undefined, row!.size),
+        unitCents: itemPrice((await getBlankPrice(row!.key)) ?? design!.price, undefined, row!.size),
         productId: shopItemId(design!.slug, row!.key),
         size: row!.size,
       })

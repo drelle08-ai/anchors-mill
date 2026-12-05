@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/db'
 import { isAdmin } from '@/lib/admin-auth'
 import { SHOP_DESIGNS, SHOP_SIZES, blankTitle } from '@/lib/shop'
+import { getShopItems } from '@/lib/blankShop'
 
 const MAX_UNITS = 9999
 
@@ -30,13 +31,15 @@ export async function setShopSale(formData: FormData) {
   const text = String(formData.get('salePrice') ?? '').trim()
   const design = designOf(productId)
   if (!design) done('error', 'That item wasn’t found.')
+  const item = (await getShopItems()).find((i) => i.id === productId)
+  const regular = item?.price ?? design.price
 
   let cents: number | null = null
   if (text) {
     const dollars = Number(text.replace(/^\$/, ''))
     cents = Math.round(dollars * 100)
     if (!Number.isFinite(dollars) || dollars <= 0) done('error', 'Enter the sale price in dollars, like 20 or 19.99.')
-    if (cents >= design.price) done('error', `The sale price must be less than the regular price of $${design.price / 100}.`)
+    if (cents >= regular) done('error', `The sale price must be less than the regular price of $${regular / 100}.`)
   }
 
   await prisma.shopListing.upsert({
@@ -47,7 +50,7 @@ export async function setShopSale(formData: FormData) {
   revalidatePath('/admin')
   revalidatePath('/shop')
   revalidatePath('/cart')
-  done('ok', cents ? `On sale for $${(cents / 100).toFixed(2)} (regular price $${design.price / 100}).` : 'Sale ended: back to the regular price.')
+  done('ok', cents ? `On sale for $${(cents / 100).toFixed(2)} (regular price $${regular / 100}).` : 'Sale ended: back to the regular price.')
 }
 
 /**
@@ -91,4 +94,26 @@ export async function returnToBlank(formData: FormData) {
   revalidatePath('/admin')
   revalidatePath('/shop')
   done('ok', `Moved ${quantity} × ${size} ${blankTitle(name.brand, name.color)} back to blank stock.`)
+}
+
+/** Sets the regular price for one blank garment (garment + brand + color), in dollars. Empty clears it. */
+export async function setBlankPrice(formData: FormData) {
+  if (!isAdmin()) redirect('/admin')
+  const key = String(formData.get('key') ?? '')
+  const text = String(formData.get('price') ?? '').trim()
+  if (!key) done('error', 'That blank wasn’t found.')
+  if (!text) {
+    await prisma.blankPrice.deleteMany({ where: { key } })
+    revalidatePath('/admin')
+    revalidatePath('/shop')
+    done('ok', 'Price cleared: this blank uses each design’s regular price.')
+  }
+  const dollars = Number(text.replace(/^\$/, ''))
+  const cents = Math.round(dollars * 100)
+  if (!Number.isFinite(dollars) || cents <= 0) done('error', 'Enter the price in dollars, like 25 or 27.50.')
+  await prisma.blankPrice.upsert({ where: { key }, create: { key, priceCents: cents }, update: { priceCents: cents } })
+  revalidatePath('/admin')
+  revalidatePath('/shop')
+  revalidatePath('/cart')
+  done('ok', `Price set to $${(cents / 100).toFixed(2)}.`)
 }

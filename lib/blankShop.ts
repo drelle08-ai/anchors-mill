@@ -33,10 +33,12 @@ export async function getShopItems(): Promise<ShopItem[]> {
   }
   if (candidates.size === 0) return []
 
-  const [printed, listings] = await Promise.all([
+  const [printed, listings, blankPrices] = await Promise.all([
     prisma.stockLevel.findMany({ where: { productId: { in: [...candidates.keys()] }, quantity: { gt: 0 } } }),
     prisma.shopListing.findMany({ where: { salePrice: { not: null } }, select: { productId: true, salePrice: true } }),
+    prisma.blankPrice.findMany(),
   ])
+  const priceByKey = new Map(blankPrices.map((b) => [b.key, b.priceCents]))
   const saleById = new Map(listings.map((l) => [l.productId, l.salePrice ?? undefined]))
 
   const byId = new Map<string, ShopItem>()
@@ -49,7 +51,7 @@ export async function getShopItems(): Promise<ShopItem[]> {
       designSlug: design.slug,
       designName: design.name,
       image: BLANK_PHOTOS[level.productId] ?? design.image,
-      price: design.price,
+      price: priceByKey.get(name.key) ?? design.price,
       key: name.key,
       garment: name.garment,
       brand: name.brand,
@@ -71,4 +73,10 @@ export async function getShopItems(): Promise<ShopItem[]> {
 /** The Shop item with this id, or undefined when it has no printed pieces on hand. */
 export async function getShopItem(id: string): Promise<ShopItem | undefined> {
   return (await getShopItems()).find((i) => i.id === id)
+}
+
+/** The regular price set for one blank (in cents), or undefined when it uses the design's price. */
+export async function getBlankPrice(key: string): Promise<number | undefined> {
+  const row = await prisma.blankPrice.findUnique({ where: { key } })
+  return row?.priceCents
 }

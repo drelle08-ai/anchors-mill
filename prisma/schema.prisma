@@ -205,3 +205,13 @@ model Invoice {
 
   @@index([createdAt])
 }
+
+// ---- Price per blank (garment + brand + color) ----
+
+/// Regular price in cents for one blank garment, used for every design printed on it.
+/// A blank with no row here uses the design's regular price.
+model BlankPrice {
+  key        String   @id
+  priceCents Int
+  updatedAt  DateTime @updatedAt
+}
