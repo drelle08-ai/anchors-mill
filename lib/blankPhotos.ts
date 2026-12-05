@@ -49,4 +49,5 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'faith--long-sleeve-shaka-wear-super-max-heather-gray': '/products/blanks/faith--long-sleeve-shaka-wear-super-max-heather-gray.webp',
   'faith--sweatshirt-gildan-sand': '/products/blanks/faith--sweatshirt-gildan-sand.png',
   'faith--sweatshirt-gildan-white': '/products/blanks/faith--sweatshirt-gildan-white.png',
+  'faith--hoodie-gildan-royal': '/products/blanks/faith--hoodie-gildan-royal.webp',
 }
