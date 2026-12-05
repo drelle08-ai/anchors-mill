@@ -1,8 +1,9 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { BLANK_SIZES, compareBlanks } from '@/lib/blanks'
-import { CATEGORIES, getProduct } from '@/lib/products'
-import { correctBlankCounts, uploadBlankInventory, useBlankForCustom } from './blank-actions'
+import { correctBlankCounts, moveBlankToShop, uploadBlankInventory, useBlankForCustom } from './blank-actions'
+import { getShopBlanks } from '@/lib/blankShop'
+import { SHOP_DESIGN, SHOP_SIZES, blankTitle } from '@/lib/shop'
 
 const label = 'text-[11px] font-medium uppercase tracking-[0.22em]'
 const button = `${label} border border-charcoal px-4 py-2 text-charcoal hover:bg-charcoal hover:text-white transition-colors`
@@ -42,6 +43,13 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
     byKey.set(r.key, b)
   }
   const blanks = [...byKey.values()].sort(compareBlanks)
+  // Printed pieces the Shop sells (read-only here; moved in and out by the forms below).
+  let printed: Awaited<ReturnType<typeof getShopBlanks>> = []
+  try {
+    printed = await getShopBlanks()
+  } catch (e) {
+    console.error('Printed stock unavailable:', e)
+  }
   const inStock = blanks.filter((b) => b.total > 0)
   const totalPieces = inStock.reduce((n, b) => n + b.total, 0)
   const garments = [...new Set(blanks.map((b) => b.garment))]
@@ -58,8 +66,8 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
   return (
     <Section>
       <p className="mt-3 max-w-2xl text-charcoal/75">
-        Unprinted garments on hand, and the stock the Shop sells from. Upload your inventory spreadsheet to <strong>add</strong> a delivery,
-        or use blanks for a custom order. Every change, including each Shop sale, is saved in the history below.
+        Unprinted garments on hand. Upload your inventory spreadsheet to <strong>add</strong> a delivery, then move blanks into the Shop
+        when you print them, or use them for a custom order. Every change is saved in the history below.
       </p>
 
       {ok && <p role="status" className="mt-6 border border-cobalt/40 bg-cobalt/5 px-4 py-3 text-sm">{ok}</p>}
@@ -68,6 +76,22 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
       <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
         <p className="font-display text-2xl">{totalPieces} <span className="text-base font-sans text-charcoal/60">pieces across {inStock.length} blanks</span></p>
         <a href="/admin/blanks/download" className={button}>Download spreadsheet</a>
+      </div>
+
+      <div className="mt-8 border border-charcoal/15 p-5">
+        <h3 className="font-display text-lg">Printed and for sale in the Shop</h3>
+        {printed.length === 0 ? (
+          <p className="mt-2 text-sm text-charcoal/70">Nothing printed yet. Move blanks in with the form below.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-charcoal/10 text-sm">
+            {printed.map((b) => (
+              <li key={b.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+                <span>{SHOP_DESIGN.name} · {blankTitle(b.brand, b.color)}</span>
+                <span className="text-charcoal/70">{SHOP_SIZES.filter((s) => b.stock[s]).map((s) => `${s} ${b.stock[s]}`).join(' · ')}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
@@ -80,6 +104,15 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
             <input type="checkbox" name="again" className="h-4 w-4" /> Upload anyway, even if this exact file was uploaded before
           </label>
           <button className={button}>Upload</button>
+        </form>
+
+        {/* Printed for the Shop */}
+        <form action={moveBlankToShop} className="border border-charcoal/15 p-5 space-y-3">
+          <h3 className="font-display text-lg">Printed for the Shop</h3>
+          <p className="text-sm text-charcoal/70">Moves blanks into printed {SHOP_DESIGN.name} pieces, which are what the Shop sells.</p>
+          <BlankChoice groups={stockOptions} />
+          <Quantity />
+          <button className={button} disabled={!stockOptions.length}>Move to Shop</button>
         </form>
 
         {/* Custom order */}
@@ -152,7 +185,9 @@ function describe(m: { kind: string; garment: string | null; brand: string | nul
     case 'UPLOAD':
       return `Uploaded ${m.quantity} pieces (${m.note})`
     case 'TO_SHOP':
-      return `Printed ${m.quantity} × ${what} → ${(m.productId && getProduct(m.productId)?.name) || m.productId}`
+      return `Printed ${m.quantity} × ${what} for the Shop`
+    case 'SOLD':
+      return `Sold ${m.quantity} × ${what} in the Shop${m.note ? ` (${m.note})` : ''}`
     case 'CUSTOM':
       return `Used ${m.quantity} × ${what} for custom order: ${m.note}`
     case 'ADJUST':

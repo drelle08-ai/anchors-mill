@@ -1,6 +1,6 @@
 import 'server-only'
 import { prisma } from '@/lib/db'
-import { SHOP_SIZES, shopItemId } from '@/lib/shop'
+import { SHOP_DESIGN, SHOP_SIZES, shopItemId } from '@/lib/shop'
 
 /** One blank garment (garment + brand + color) that has units on hand, shown in the Shop with the design. */
 export type ShopBlank = {
@@ -14,29 +14,34 @@ export type ShopBlank = {
   total: number
 }
 
-/** Every blank with units on hand, one entry per garment + brand + color, in a stable order. */
+/**
+ * Every blank with printed pieces for sale, one entry per garment + brand + color.
+ * The shop sells printed pieces (StockLevel rows keyed by shop item id), not blank garments.
+ */
 export async function getShopBlanks(): Promise<ShopBlank[]> {
-  const rows = await prisma.blankStock.findMany({
-    where: { quantity: { gt: 0 } },
-    orderBy: [{ garment: 'asc' }, { brand: 'asc' }, { color: 'asc' }, { size: 'asc' }],
-  })
+  const [names, printed] = await Promise.all([
+    prisma.blankStock.findMany({ distinct: ['key'], select: { key: true, garment: true, brand: true, color: true } }),
+    prisma.stockLevel.findMany({ where: { productId: { startsWith: `${SHOP_DESIGN.slug}--` }, quantity: { gt: 0 } } }),
+  ])
+  const nameById = new Map(names.map((n) => [shopItemId(n.key), n]))
   const byKey = new Map<string, ShopBlank>()
-  for (const row of rows) {
-    if (!SHOP_SIZES.includes(row.size)) continue
-    const entry = byKey.get(row.key) ?? {
-      id: shopItemId(row.key),
-      key: row.key,
-      garment: row.garment,
-      brand: row.brand,
-      color: row.color,
+  for (const level of printed) {
+    const name = nameById.get(level.productId)
+    if (!name || !SHOP_SIZES.includes(level.size)) continue
+    const entry = byKey.get(name.key) ?? {
+      id: level.productId,
+      key: name.key,
+      garment: name.garment,
+      brand: name.brand,
+      color: name.color,
       stock: {},
       total: 0,
     }
-    entry.stock[row.size] = row.quantity
-    entry.total += row.quantity
-    byKey.set(row.key, entry)
+    entry.stock[level.size] = level.quantity
+    entry.total += level.quantity
+    byKey.set(name.key, entry)
   }
-  return [...byKey.values()]
+  return [...byKey.values()].sort((a, b) => a.garment.localeCompare(b.garment) || a.brand.localeCompare(b.brand) || a.color.localeCompare(b.color))
 }
 
 /** The blank behind a Shop item id, or undefined when it has no units on hand. */

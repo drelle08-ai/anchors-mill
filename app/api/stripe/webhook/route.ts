@@ -3,6 +3,7 @@ import type Stripe from 'stripe'
 import { Prisma } from '@prisma/client'
 import { getStripe } from '@/lib/stripe'
 import { prisma } from '@/lib/db'
+import { shopItemId } from '@/lib/shop'
 
 export const runtime = 'nodejs'
 
@@ -71,15 +72,16 @@ async function subtractStock(session: Stripe.Checkout.Session) {
       // Throws a unique-constraint error if this order was already counted.
       await tx.processedOrder.create({ data: { sessionId: session.id } })
       for (const { key, size, quantity } of entries) {
-        const row = await tx.blankStock.findUnique({ where: { key_size: { key, size } } })
-        const updated = await tx.blankStock.updateMany({
-          where: { key, size, quantity: { gte: quantity } },
+        const productId = shopItemId(key)
+        const row = await tx.blankStock.findFirst({ where: { key }, select: { garment: true, brand: true, color: true } })
+        const updated = await tx.stockLevel.updateMany({
+          where: { productId, size, quantity: { gte: quantity } },
           data: { quantity: { decrement: quantity } },
         })
         if (updated.count === 0) {
-          // Two shoppers bought the last units at the same time: stop at 0 and flag it.
-          await tx.blankStock.updateMany({ where: { key, size }, data: { quantity: 0 } })
-          console.warn(`OVERSOLD ${key} ${size} on order ${session.id}: check stock before shipping.`)
+          // Two shoppers bought the last printed pieces at the same time: stop at 0 and flag it.
+          await tx.stockLevel.updateMany({ where: { productId, size }, data: { quantity: 0 } })
+          console.warn(`OVERSOLD ${productId} ${size} on order ${session.id}: check printed stock before shipping.`)
         }
         await tx.blankMovement.create({
           data: {
@@ -89,6 +91,7 @@ async function subtractStock(session: Stripe.Checkout.Session) {
             color: row?.color ?? null,
             size,
             quantity,
+            productId,
             note: `Order ${session.id}`,
           },
         })

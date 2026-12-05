@@ -6,7 +6,8 @@ import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/db'
 import { isAdmin } from '@/lib/admin-auth'
 import { BLANK_SIZES, blankKey, parseInventoryFile, type ParseResult } from '@/lib/blanks'
-import { SIZES, getProduct } from '@/lib/products'
+import { SIZES } from '@/lib/products'
+import { SHOP_SIZES, SHOP_DESIGN, blankTitle, shopItemId } from '@/lib/shop'
 
 const MAX_UNITS = 9999
 const MAX_FILE_BYTES = 1024 * 1024 // well above a normal inventory sheet (a few KB)
@@ -67,6 +68,47 @@ export async function uploadBlankInventory(formData: FormData) {
 
   revalidatePath('/admin')
   done('ok', [`Added ${parsed.total} pieces across ${parsed.blanks.length} blanks from ${file.name}.`, ...parsed.skipped].join(' '))
+}
+
+/**
+ * Printing: moves blanks from blank stock into the printed pieces the Shop sells
+ * (Jesus Over Everything on that garment, brand and color, in that size).
+ */
+export async function moveBlankToShop(formData: FormData) {
+  if (!isAdmin()) redirect('/admin')
+  const stockId = Number(formData.get('stockId'))
+  const quantity = units(formData.get('quantity'))
+  if (!Number.isInteger(stockId)) done('error', 'Choose which blank and size you printed.')
+  if (!quantity) done('error', 'Enter how many you printed (a whole number).')
+
+  const blank = await prisma.blankStock.findUnique({ where: { id: stockId } })
+  if (!blank) done('error', 'That blank wasn’t found. Please try again.')
+  if (!SHOP_SIZES.includes(blank.size)) done('error', `The Shop doesn’t sell size ${blank.size}.`)
+
+  const productId = shopItemId(blank.key)
+  try {
+    await prisma.$transaction(async (tx) => {
+      // Only move pieces if there are enough blanks on hand right now.
+      const taken = await tx.blankStock.updateMany({ where: { id: blank.id, quantity: { gte: quantity } }, data: { quantity: { decrement: quantity } } })
+      if (taken.count !== 1) throw new NotEnough()
+
+      await tx.stockLevel.upsert({
+        where: { productId_size: { productId, size: blank.size } },
+        create: { productId, size: blank.size, quantity },
+        update: { quantity: { increment: quantity } },
+      })
+      await tx.blankMovement.create({
+        data: { kind: 'TO_SHOP', garment: blank.garment, brand: blank.brand, color: blank.color, size: blank.size, quantity, productId },
+      })
+    })
+  } catch (e) {
+    if (e instanceof NotEnough) done('error', `Not enough on hand: ${blank.brand} ${blank.color} ${blank.size} has ${blank.quantity}.`)
+    throw e
+  }
+
+  revalidatePath('/admin')
+  revalidatePath('/shop')
+  done('ok', `Printed ${quantity} × ${blank.size} ${blankTitle(blank.brand, blank.color)} as ${SHOP_DESIGN.name} for sale.`)
 }
 
 /** Takes blanks out of stock for a custom order and records a short note. */
