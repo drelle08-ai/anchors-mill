@@ -2,8 +2,7 @@ import { redirect } from 'next/navigation'
 import { Logo } from '@/components/Logo'
 import { prisma } from '@/lib/db'
 import { adminConfigured, isAdmin } from '@/lib/admin-auth'
-import { getShopItems } from '@/lib/blankShop'
-import { SHOP_SIZES, blankTitle } from '@/lib/shop'
+import { SHOP_DESIGNS, blankTitle } from '@/lib/shop'
 import { formatPrice } from '@/lib/products'
 import { createInvoice } from './actions'
 
@@ -17,8 +16,8 @@ const field = 'w-full border border-charcoal/30 px-3 py-2 text-sm bg-white'
 export default async function InvoicesPage({ searchParams }: { searchParams: { ok?: string; error?: string } }) {
   if (!adminConfigured() || !isAdmin()) redirect('/admin')
 
-  const [items, invoices] = await Promise.all([
-    getShopItems().catch(() => []),
+  const [blanks, invoices] = await Promise.all([
+    prisma.blankStock.findMany({ where: { quantity: { gt: 0 } }, orderBy: [{ garment: 'asc' }, { brand: 'asc' }, { color: 'asc' }, { size: 'asc' }] }),
     prisma.invoice.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
   ])
 
@@ -54,10 +53,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: { o
               </select>
             </label>
             <label className="block text-sm"><span className="block mb-1 text-charcoal/70">Shipping ($)</span><input name="shipping" inputMode="decimal" placeholder="0" className={field} /></label>
-            <label className="flex items-end gap-2 text-sm pb-2">
-              <input type="checkbox" name="moveStock" className="h-4 w-4" />
-              Take shop items out of printed stock when sent
-            </label>
+            <p className="flex items-end pb-2 text-xs text-charcoal/60">Blanks are taken out of stock when the invoice is sent.</p>
           </div>
 
           <div>
@@ -69,28 +65,28 @@ export default async function InvoicesPage({ searchParams }: { searchParams: { o
                     Type
                     <select name={`type_${i}`} className={field} defaultValue="">
                       <option value="">—</option>
-                      <option value="shop">Shop item</option>
+                      <option value="blank">Blank in stock</option>
                       <option value="custom">Custom work</option>
                       <option value="misc">Miscellaneous</option>
                     </select>
                   </label>
                   <label className="md:col-span-4 block text-xs text-charcoal/70">
-                    Shop item
-                    <select name={`item_${i}`} className={field} defaultValue="">
+                    Blank (color and size)
+                    <select name={`blank_${i}`} className={field} defaultValue="">
                       <option value="">—</option>
-                      {items.map((it) => (
-                        <option key={it.id} value={it.id}>{it.designName} · {blankTitle(it.brand, it.color)}</option>
+                      {blanks.map((b) => (
+                        <option key={b.id} value={b.id}>{b.garment} · {blankTitle(b.brand, b.color)} · {b.size} ({b.quantity} on hand)</option>
                       ))}
                     </select>
                   </label>
-                  <label className="md:col-span-1 block text-xs text-charcoal/70">
-                    Size
-                    <select name={`size_${i}`} className={field} defaultValue="">
+                  <label className="md:col-span-2 block text-xs text-charcoal/70">
+                    Design
+                    <select name={`design_${i}`} className={field} defaultValue="">
                       <option value="">—</option>
-                      {SHOP_SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
+                      {SHOP_DESIGNS.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
                     </select>
                   </label>
-                  <label className="md:col-span-4 block text-xs text-charcoal/70">
+                  <label className="md:col-span-2 block text-xs text-charcoal/70">
                     Custom or misc description
                     <input name={`desc_${i}`} className={field} />
                   </label>
@@ -98,14 +94,14 @@ export default async function InvoicesPage({ searchParams }: { searchParams: { o
                     Price $ (each)
                     <input name={`price_${i}`} inputMode="decimal" className={field} />
                   </label>
-                  <label className="md:col-span-0 block text-xs text-charcoal/70 md:col-start-auto">
+                  <label className="md:col-span-1 block text-xs text-charcoal/70">
                     Qty
                     <input name={`qty_${i}`} type="number" min={1} defaultValue={1} className="w-20 border border-charcoal/30 px-2 py-2 text-sm" />
                   </label>
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-xs text-charcoal/60">For a shop item, the price comes from the shop. For custom or misc items, enter the price for one.</p>
+            <p className="mt-3 text-xs text-charcoal/60">For a blank, the price comes from the design’s regular price (plus the 2XL and 3XL upcharge). For custom or misc items, enter the price for one.</p>
           </div>
 
           <button className={button}>Send invoice</button>
