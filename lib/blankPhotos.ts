@@ -15,4 +15,5 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'jesus-over-everything--t-shirt-shaka-wear-purple': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-purple.webp',
   'jesus-over-everything--t-shirt-shaka-wear-white': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-white.webp',
   'jesus-over-everything--long-sleeve-port-company-black': '/products/blanks/jesus-over-everything--long-sleeve-port-company-black.png',
+  'jesus-over-everything--long-sleeve-shaka-wear-black': '/products/blanks/jesus-over-everything--long-sleeve-shaka-wear-black.webp',
 }
