@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { BLANK_SIZES, compareBlanks } from '@/lib/blanks'
 import { correctBlankCounts, moveBlanksToShop, uploadBlankInventory, useBlankForCustom } from './blank-actions'
-import { returnToBlank, setBlankPrice, setShopSale } from './printed-actions'
+import { returnToBlank, setShopSale } from './printed-actions'
 import { getShopItems } from '@/lib/blankShop'
 import { SHOP_DESIGNS, SHOP_SIZES, blankTitle } from '@/lib/shop'
 
@@ -14,12 +14,11 @@ type Blank = { key: string; garment: string; brand: string; color: string; count
 
 async function loadBlanks() {
   try {
-    const [rows, history, prices] = await Promise.all([
+    const [rows, history] = await Promise.all([
       prisma.blankStock.findMany(),
       prisma.blankMovement.findMany({ orderBy: { createdAt: 'desc' }, take: 50 }),
-      prisma.blankPrice.findMany(),
     ])
-    return { rows, history, prices }
+    return { rows, history }
   } catch (e) {
     // The blank stock tables haven't been added to the database yet.
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2021') return null
@@ -45,7 +44,6 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
     byKey.set(r.key, b)
   }
   const blanks = [...byKey.values()].sort(compareBlanks)
-  const priceByKey = new Map(data.prices.map((p) => [p.key, p.priceCents]))
   // Printing: one section per garment + brand, with a row per color and a column per size.
   const rowId = new Map<string, number>()
   for (const r of data.rows) rowId.set(`${r.key}|${r.size}`, r.id)
@@ -91,48 +89,6 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
         <p className="font-display text-2xl">{totalPieces} <span className="text-base font-sans text-charcoal/60">pieces across {inStock.length} blanks</span></p>
         <a href="/admin/blanks/download" className={button}>Download spreadsheet</a>
       </div>
-
-      <section className="mt-10">
-        <h3 className="font-display text-xl">Blank prices</h3>
-        <p className="mt-2 max-w-2xl text-sm text-charcoal/70">
-          Set the regular price for each blank. Every design printed on it uses this price, plus the 2XL and 3XL upcharge. Blanks
-          with no price use each design’s regular price.
-        </p>
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-charcoal/70">
-                <th className="py-2 pr-3 font-normal">Garment</th>
-                <th className="py-2 pr-3 font-normal">Brand</th>
-                <th className="py-2 pr-3 font-normal">Color</th>
-                <th className="py-2 pr-3 font-normal">On hand</th>
-                <th className="py-2 pr-3 font-normal">Price</th>
-              </tr>
-            </thead>
-            <tbody>
-              {blanks.map((b) => {
-                const cents = priceByKey.get(b.key)
-                return (
-                  <tr key={b.key} className="border-t border-charcoal/10">
-                    <td className="py-2 pr-3">{b.garment}</td>
-                    <td className="py-2 pr-3">{b.brand}</td>
-                    <td className="py-2 pr-3">{b.color}</td>
-                    <td className="py-2 pr-3">{b.total}</td>
-                    <td className="py-2 pr-3">
-                      <form action={setBlankPrice} className="flex items-center gap-2">
-                        <input type="hidden" name="key" value={b.key} />
-                        <span>$</span>
-                        <input type="text" inputMode="decimal" name="price" defaultValue={cents != null ? String(cents / 100) : ''} placeholder="regular" aria-label={`Price for ${b.brand} ${b.color} ${b.garment}`} className="w-24 border border-charcoal/30 px-2 py-1 text-sm" />
-                        <button className={button}>Save</button>
-                      </form>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
 
       <section className="mt-10">
         <h3 className="font-display text-xl">Print blanks for the Shop</h3>
