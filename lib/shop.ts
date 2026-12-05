@@ -14,6 +14,12 @@ export const SHOP_DESIGNS: { slug: string; name: string; image: string; price: n
     image: `${SQ}/4e801ddb-58f4-418c-85f1-1d2a23175c3a/JesusOEtsirt.png`,
     price: 2500,
   },
+  {
+    slug: 'faith',
+    name: 'Faith',
+    image: '/products/faith-black.jpg',
+    price: 2500,
+  },
 ]
 
 /** Sizes sold in the Shop (the adult chart). */
