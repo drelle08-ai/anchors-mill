@@ -38,4 +38,5 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'faith--t-shirt-shaka-wear-white': '/products/blanks/faith--t-shirt-shaka-wear-white.png',
   'faith--t-shirt-shaka-wear-active-black': '/products/blanks/faith--t-shirt-shaka-wear-active-black.png',
   'faith--t-shirt-shaka-wear-active-charcoal': '/products/blanks/faith--t-shirt-shaka-wear-active-charcoal.webp',
+  'faith--t-shirt-shaka-wear-active-heather-gray': '/products/blanks/faith--t-shirt-shaka-wear-active-heather-gray.webp',
 }
