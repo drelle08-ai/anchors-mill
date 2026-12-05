@@ -27,4 +27,5 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'jesus-over-everything--hoodie-port-company-heather-oatmeal': '/products/blanks/jesus-over-everything--hoodie-port-company-heather-oatmeal.webp',
   'jesus-over-everything--hoodie-shaka-wear-fleece-charcoal': '/products/blanks/jesus-over-everything--hoodie-shaka-wear-fleece-charcoal.webp',
   'jesus-over-everything--hoodie-shaka-wear-fleece-heather-gray': '/products/blanks/jesus-over-everything--hoodie-shaka-wear-fleece-heather-gray.webp',
+  'faith--t-shirt-bella-canvas-black': '/products/blanks/faith--t-shirt-bella-canvas-black.png',
 }
