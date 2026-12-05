@@ -22,4 +22,5 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'jesus-over-everything--long-sleeve-shaka-wear-super-max-heather-gray': '/products/blanks/jesus-over-everything--long-sleeve-shaka-wear-active-heather-gray.webp',
   'jesus-over-everything--sweatshirt-gildan-sand': '/products/blanks/jesus-over-everything--sweatshirt-gildan-sand.png',
   'jesus-over-everything--sweatshirt-gildan-white': '/products/blanks/jesus-over-everything--sweatshirt-gildan-white.png',
+  'jesus-over-everything--hoodie-gildan-royal': '/products/blanks/jesus-over-everything--hoodie-gildan-royal.webp',
 }
