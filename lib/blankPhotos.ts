@@ -33,4 +33,5 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'faith--t-shirt-gildan-off-white': '/products/blanks/faith--t-shirt-gildan-off-white.png',
   'faith--t-shirt-next-level-apparel-sand': '/products/blanks/faith--t-shirt-next-level-apparel-sand.png',
   'faith--t-shirt-port-company-black': '/products/blanks/faith--t-shirt-port-company-black.png',
+  'faith--t-shirt-shaka-wear-khaki': '/products/blanks/faith--t-shirt-shaka-wear-khaki.webp',
 }
