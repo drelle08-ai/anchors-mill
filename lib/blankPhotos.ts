@@ -4,4 +4,6 @@
  *
  * To add a photo: save it in public/products/blanks/ with the item id as its file name, then add a line here.
  */
-export const BLANK_PHOTOS: Record<string, string> = {}
+export const BLANK_PHOTOS: Record<string, string> = {
+  'jesus-over-everything--t-shirt-bella-canvas-black': '/products/blanks/jesus-over-everything--t-shirt-bella-canvas-black.png',
+}
