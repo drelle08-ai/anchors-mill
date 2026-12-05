@@ -23,4 +23,5 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'jesus-over-everything--sweatshirt-gildan-sand': '/products/blanks/jesus-over-everything--sweatshirt-gildan-sand.png',
   'jesus-over-everything--sweatshirt-gildan-white': '/products/blanks/jesus-over-everything--sweatshirt-gildan-white.png',
   'jesus-over-everything--hoodie-gildan-royal': '/products/blanks/jesus-over-everything--hoodie-gildan-royal.webp',
+  'jesus-over-everything--hoodie-port-company-black': '/products/blanks/jesus-over-everything--hoodie-port-company-black.png',
 }
