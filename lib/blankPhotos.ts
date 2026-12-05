@@ -44,4 +44,5 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'faith--long-sleeve-port-company-black': '/products/blanks/faith--long-sleeve-port-company-black.png',
   'faith--long-sleeve-shaka-wear-black': '/products/blanks/faith--long-sleeve-shaka-wear-black.png',
   'faith--long-sleeve-shaka-wear-active-black': '/products/blanks/faith--long-sleeve-shaka-wear-black.png',
+  'faith--long-sleeve-shaka-wear-active-heather-gray': '/products/blanks/faith--long-sleeve-shaka-wear-active-heather-gray.webp',
 }
