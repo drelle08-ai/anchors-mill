@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { BLANK_SIZES, compareBlanks } from '@/lib/blanks'
 import { correctBlankCounts, moveBlankToShop, uploadBlankInventory, useBlankForCustom } from './blank-actions'
+import { returnToBlank, setShopSale } from './printed-actions'
 import { getShopBlanks } from '@/lib/blankShop'
 import { SHOP_DESIGN, SHOP_SIZES, blankTitle } from '@/lib/shop'
 
@@ -84,12 +85,46 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
           <p className="mt-2 text-sm text-charcoal/70">Nothing printed yet. Move blanks in with the form below.</p>
         ) : (
           <ul className="mt-3 divide-y divide-charcoal/10 text-sm">
-            {printed.map((b) => (
-              <li key={b.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-                <span>{SHOP_DESIGN.name} · {blankTitle(b.brand, b.color)}</span>
-                <span className="text-charcoal/70">{SHOP_SIZES.filter((s) => b.stock[s]).map((s) => `${s} ${b.stock[s]}`).join(' · ')}</span>
-              </li>
-            ))}
+            {printed.map((b) => {
+              const sizes = SHOP_SIZES.filter((s) => b.stock[s])
+              return (
+                <li key={b.id} className="py-4 space-y-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="font-medium">
+                      {SHOP_DESIGN.name} · {blankTitle(b.brand, b.color)}
+                      {b.salePrice != null && <span className="ml-2 text-xs font-medium text-red-700">On sale: ${(b.salePrice / 100).toFixed(2)}</span>}
+                    </span>
+                    <span className="text-charcoal/70">{sizes.map((s) => `${s} ${b.stock[s]}`).join(' · ')}</span>
+                  </div>
+
+                  <div className="flex flex-wrap items-end gap-6">
+                    <form action={setShopSale} className="flex items-end gap-2">
+                      <input type="hidden" name="key" value={b.key} />
+                      <label className="text-xs text-charcoal/70">
+                        Sale price $
+                        <input type="text" inputMode="decimal" name="salePrice" defaultValue={b.salePrice != null ? String(b.salePrice / 100) : ''} placeholder={`regular $${SHOP_DESIGN.price / 100}`} className="mt-1 block w-32 border border-charcoal/30 px-2 py-2 text-sm" />
+                      </label>
+                      <button className={button}>Save sale</button>
+                    </form>
+
+                    <form action={returnToBlank} className="flex items-end gap-2">
+                      <input type="hidden" name="key" value={b.key} />
+                      <label className="text-xs text-charcoal/70">
+                        Move back to blank
+                        <select name="size" className="mt-1 block border border-charcoal/30 px-2 py-2 text-sm bg-white">
+                          {sizes.map((s) => <option key={s} value={s}>{s} ({b.stock[s]})</option>)}
+                        </select>
+                      </label>
+                      <label className="text-xs text-charcoal/70">
+                        How many
+                        <input type="number" name="quantity" min={1} required className="mt-1 block w-24 border border-charcoal/30 px-2 py-2 text-sm" />
+                      </label>
+                      <button className={button}>Move back</button>
+                    </form>
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         )}
       </div>
@@ -186,6 +221,8 @@ function describe(m: { kind: string; garment: string | null; brand: string | nul
       return `Uploaded ${m.quantity} pieces (${m.note})`
     case 'TO_SHOP':
       return `Printed ${m.quantity} × ${what} for the Shop`
+    case 'RETURNED':
+      return `Moved ${m.quantity} × ${what} back to blank stock`
     case 'SOLD':
       return `Sold ${m.quantity} × ${what} in the Shop${m.note ? ` (${m.note})` : ''}`
     case 'CUSTOM':

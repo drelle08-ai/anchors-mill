@@ -38,4 +38,18 @@ export function blankTitle(brand: string, color: string) {
   return `${brand} · ${color}`
 }
 
+/**
+ * What one piece costs in one size, in cents: the sale price when the item is on sale, otherwise the
+ * regular price, plus the 2XL and 3XL upcharge. A sale price only counts if it is below the regular price.
+ */
+export function itemPrice(salePrice: number | undefined, size: string) {
+  const base = salePrice != null && salePrice > 0 && salePrice < SHOP_DESIGN.price ? salePrice : SHOP_DESIGN.price
+  return base + sizeUpcharge(size)
+}
+
+/** Regular price in one size, in cents (what the sale price is compared against). */
+export function regularItemPrice(size: string) {
+  return itemPrice(undefined, size)
+}
+
 export { formatPrice }

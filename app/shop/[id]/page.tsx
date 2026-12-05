@@ -48,7 +48,7 @@ export default async function ProductPage({ params }: { params: { id: string } }
 
             <div>
               <h1 className="text-3xl md:text-4xl leading-tight">{SHOP_DESIGN.name}</h1>
-              <AddToCart product={product} stock={stock}>
+              <AddToCart product={product} stock={stock} salePrice={blank.salePrice}>
                 <BlankChoice current={blank} options={others} />
               </AddToCart>
               <p className="text-sm text-charcoal/60">{formatPrice(SHIPPING_FLAT_RATE)} flat-rate shipping within the US.</p>

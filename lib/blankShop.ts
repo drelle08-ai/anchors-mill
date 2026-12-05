@@ -12,6 +12,8 @@ export type ShopBlank = {
   /** Units on hand per size. Sizes not listed are 0. */
   stock: Record<string, number>
   total: number
+  /** Sale price in cents, when the item is on sale (regular price otherwise). */
+  salePrice?: number
 }
 
 /**
@@ -19,10 +21,12 @@ export type ShopBlank = {
  * The shop sells printed pieces (StockLevel rows keyed by shop item id), not blank garments.
  */
 export async function getShopBlanks(): Promise<ShopBlank[]> {
-  const [names, printed] = await Promise.all([
+  const [names, printed, listings] = await Promise.all([
     prisma.blankStock.findMany({ distinct: ['key'], select: { key: true, garment: true, brand: true, color: true } }),
     prisma.stockLevel.findMany({ where: { productId: { startsWith: `${SHOP_DESIGN.slug}--` }, quantity: { gt: 0 } } }),
+    prisma.shopListing.findMany({ where: { salePrice: { not: null } }, select: { productId: true, salePrice: true } }),
   ])
+  const saleById = new Map(listings.map((l) => [l.productId, l.salePrice ?? undefined]))
   const nameById = new Map(names.map((n) => [shopItemId(n.key), n]))
   const byKey = new Map<string, ShopBlank>()
   for (const level of printed) {
@@ -36,6 +40,7 @@ export async function getShopBlanks(): Promise<ShopBlank[]> {
       color: name.color,
       stock: {},
       total: 0,
+      salePrice: saleById.get(level.productId),
     }
     entry.stock[level.size] = level.quantity
     entry.total += level.quantity

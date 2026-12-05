@@ -9,7 +9,7 @@ export async function GET() {
   try {
     const blanks = await getShopBlanks()
     const items = Object.fromEntries(
-      blanks.map((b) => [b.id, { label: `${SHOP_DESIGN.name}, ${blankTitle(b.brand, b.color)}`, image: SHOP_DESIGN.image }]),
+      blanks.map((b) => [b.id, { label: `${SHOP_DESIGN.name}, ${blankTitle(b.brand, b.color)}`, image: SHOP_DESIGN.image, salePrice: b.salePrice ?? null }]),
     )
     return NextResponse.json({ items })
   } catch (error) {

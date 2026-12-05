@@ -3,7 +3,7 @@ import type Stripe from 'stripe'
 import { getStripe } from '@/lib/stripe'
 import { getShopBlanks } from '@/lib/blankShop'
 import { SHIPPING_FLAT_RATE } from '@/lib/products'
-import { SHOP_DESIGN, SHOP_SIZES, blankTitle, shopPrice } from '@/lib/shop'
+import { SHOP_DESIGN, SHOP_SIZES, blankTitle, itemPrice } from '@/lib/shop'
 
 export const runtime = 'nodejs'
 
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
       quantity,
       price_data: {
         currency: 'usd',
-        unit_amount: shopPrice(size), // base price plus the 2XL and 3XL upcharge
+        unit_amount: itemPrice(blank.salePrice, size), // sale price when on sale, plus the 2XL and 3XL upcharge
         product_data: {
           name: `${SHOP_DESIGN.name} (${size}), ${blankTitle(blank.brand, blank.color)}`,
           // Stripe can only show images it can reach over HTTPS.

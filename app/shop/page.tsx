@@ -3,7 +3,7 @@ import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { getShopBlanks, type ShopBlank } from '@/lib/blankShop'
 import { SHIPPING_FLAT_RATE, formatPrice } from '@/lib/products'
-import { SHOP_DESIGN, blankTitle, shopPrice } from '@/lib/shop'
+import { SHOP_DESIGN, blankTitle, itemPrice, regularItemPrice } from '@/lib/shop'
 
 // Stock changes with every sale, so this page is built on each visit.
 export const dynamic = 'force-dynamic'
@@ -80,7 +80,16 @@ export default async function ShopPage() {
                     </div>
                     <p className="mt-4 font-display text-lg leading-snug">{SHOP_DESIGN.name}</p>
                     <p className="text-sm text-charcoal/70">{blankTitle(blank.brand, blank.color)}</p>
-                    <p className="mt-1 text-sm font-medium">{formatPrice(shopPrice('S'))}</p>
+                    <p className="mt-1 text-sm font-medium">
+                      {itemPrice(blank.salePrice, 'S') < regularItemPrice('S') ? (
+                        <>
+                          <span className="text-red-700">{formatPrice(itemPrice(blank.salePrice, 'S'))}</span>{' '}
+                          <s className="text-charcoal/50">{formatPrice(regularItemPrice('S'))}</s>
+                        </>
+                      ) : (
+                        formatPrice(regularItemPrice('S'))
+                      )}
+                    </p>
                   </Link>
                 ))}
               </div>
