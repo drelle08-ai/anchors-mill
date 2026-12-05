@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { BLANK_SIZES, compareBlanks } from '@/lib/blanks'
-import { correctBlankCounts, moveBlankToShop, uploadBlankInventory, useBlankForCustom } from './blank-actions'
+import { correctBlankCounts, moveBlanksToShop, uploadBlankInventory, useBlankForCustom } from './blank-actions'
 import { returnToBlank, setShopSale } from './printed-actions'
 import { getShopItems } from '@/lib/blankShop'
 import { SHOP_DESIGNS, SHOP_SIZES, blankTitle } from '@/lib/shop'
@@ -44,6 +44,17 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
     byKey.set(r.key, b)
   }
   const blanks = [...byKey.values()].sort(compareBlanks)
+  // Printing: one section per garment + brand, with a row per color and a column per size.
+  const rowId = new Map<string, number>()
+  for (const r of data.rows) rowId.set(`${r.key}|${r.size}`, r.id)
+  const printGroups = new Map<string, { id: string; garment: string; brand: string; colors: Blank[] }>()
+  for (const b of blanks) {
+    const id = `${b.garment}|${b.brand}`
+    const g = printGroups.get(id) ?? { id, garment: b.garment, brand: b.brand, colors: [] }
+    g.colors.push(b)
+    printGroups.set(id, g)
+  }
+
   // Printed pieces the Shop sells (read-only here; moved in and out by the forms below).
   let printed: Awaited<ReturnType<typeof getShopItems>> = []
   try {
@@ -78,6 +89,61 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
         <p className="font-display text-2xl">{totalPieces} <span className="text-base font-sans text-charcoal/60">pieces across {inStock.length} blanks</span></p>
         <a href="/admin/blanks/download" className={button}>Download spreadsheet</a>
       </div>
+
+      <section className="mt-10">
+        <h3 className="font-display text-xl">Print blanks for the Shop</h3>
+        <p className="mt-2 max-w-2xl text-sm text-charcoal/70">
+          Pick a design, then enter how many to print in each color and size. Leave a box empty or 0 to skip it. The number on hand
+          shows in each box, and you can print several sizes and colors in one move.
+        </p>
+        {[...printGroups.values()].map((g) => (
+          <details key={g.id} className="mt-4 border border-charcoal/15 p-4">
+            <summary className="cursor-pointer font-medium">
+              {g.garment} · {g.brand} <span className="text-sm font-normal text-charcoal/60">({g.colors.length} {g.colors.length === 1 ? 'color' : 'colors'})</span>
+            </summary>
+            <form action={moveBlanksToShop} className="mt-4 space-y-4">
+              <label className="block text-sm max-w-xs">
+                <span className="block mb-1 text-charcoal/70">Design</span>
+                <select name="designSlug" required className={field} defaultValue="">
+                  <option value="" disabled>Choose a design…</option>
+                  {SHOP_DESIGNS.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
+                </select>
+              </label>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-charcoal/70">
+                      <th className="py-2 pr-3 font-normal">Color</th>
+                      {BLANK_SIZES.map((s) => <th key={s} className="px-1 py-2 text-center font-normal">{s}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {g.colors.map((c) => (
+                      <tr key={c.key} className="border-t border-charcoal/10">
+                        <td className="py-2 pr-3 whitespace-nowrap">{c.color}</td>
+                        {BLANK_SIZES.map((s) => {
+                          const id = rowId.get(`${c.key}|${s}`)
+                          const onHand = c.counts[s] ?? 0
+                          return (
+                            <td key={s} className="px-1 py-2 text-center">
+                              {id && onHand > 0 ? (
+                                <input type="number" name={`qty_${id}`} min={0} max={onHand} placeholder={`${onHand}`} aria-label={`${c.color} ${s}, ${onHand} on hand`} className="w-16 border border-charcoal/30 px-1 py-1 text-center" />
+                              ) : (
+                                <span className="text-charcoal/30">–</span>
+                              )}
+                            </td>
+                          )
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <button className={button}>Move to Shop</button>
+            </form>
+          </details>
+        ))}
+      </section>
 
       <div className="mt-8 border border-charcoal/15 p-5">
         <h3 className="font-display text-lg">Printed and for sale in the Shop</h3>
@@ -140,22 +206,6 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
             <input type="checkbox" name="again" className="h-4 w-4" /> Upload anyway, even if this exact file was uploaded before
           </label>
           <button className={button}>Upload</button>
-        </form>
-
-        {/* Printed for the Shop */}
-        <form action={moveBlankToShop} className="border border-charcoal/15 p-5 space-y-3">
-          <h3 className="font-display text-lg">Printed for the Shop</h3>
-          <p className="text-sm text-charcoal/70">Moves blanks into printed pieces, which are what the Shop sells.</p>
-          <label className="block text-sm">
-            <span className="block mb-1 text-charcoal/70">Design</span>
-            <select name="designSlug" required className={field} defaultValue="">
-              <option value="" disabled>Choose a design…</option>
-              {SHOP_DESIGNS.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
-            </select>
-          </label>
-          <BlankChoice groups={stockOptions} />
-          <Quantity />
-          <button className={button} disabled={!stockOptions.length}>Move to Shop</button>
         </form>
 
         {/* Custom order */}
