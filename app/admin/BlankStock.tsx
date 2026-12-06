@@ -73,6 +73,20 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
   const totalPieces = inStock.reduce((n, b) => n + b.total, 0)
   const garments = [...new Set(blanks.map((b) => b.garment))]
 
+  // Inventory: garment (in a fixed order), then brand, then the colors inside each brand.
+  const INVENTORY_GARMENT_ORDER = ['T-shirt', 'Long sleeve', 'Sweatshirt', 'Hoodie']
+  const inventoryByGarment = new Map<string, { id: string; brand: string; colors: Blank[]; total: number }[]>()
+  for (const g of [...new Set(garments)].sort((a, b) => (INVENTORY_GARMENT_ORDER.indexOf(a) < 0 ? 99 : INVENTORY_GARMENT_ORDER.indexOf(a)) - (INVENTORY_GARMENT_ORDER.indexOf(b) < 0 ? 99 : INVENTORY_GARMENT_ORDER.indexOf(b)) || a.localeCompare(b))) {
+    const brandMap = new Map<string, { id: string; brand: string; colors: Blank[]; total: number }>()
+    for (const b of blanks.filter((x) => x.garment === g)) {
+      const entry = brandMap.get(b.brand) ?? { id: `${g}|${b.brand}`, brand: b.brand, colors: [], total: 0 }
+      entry.colors.push(b)
+      entry.total += b.total
+      brandMap.set(b.brand, entry)
+    }
+    inventoryByGarment.set(g, [...brandMap.values()].sort((a, b) => a.brand.localeCompare(b.brand)))
+  }
+
   // Choices for "which blank and size": only sizes with stock, grouped by garment.
   const stockOptions = garments.map((garment) => ({
     garment,
@@ -241,32 +255,45 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
       {blanks.length === 0 ? (
         <p className="mt-10 text-charcoal/75">No blanks yet. Upload your inventory spreadsheet to get started.</p>
       ) : (
-        garments.map((garment) => (
-          <div key={garment} className="mt-10">
-            <h3 className="text-xl border-t border-charcoal/15 pt-6">{garment}</h3>
-            <p className="mt-1 text-sm text-charcoal/60">To fix a count, change the number and click Save. The change is recorded in the history.</p>
-            <div className="mt-4 space-y-2">
-              {blanks.filter((b) => b.garment === garment).sort((a, b) => Number(b.total > 0) - Number(a.total > 0)).map((b) => (
-                <form key={b.key} action={correctBlankCounts} className={`border border-charcoal/15 p-3 flex flex-col md:flex-row md:items-center gap-3 ${b.total ? '' : 'opacity-60'}`}>
-                  <input type="hidden" name="key" value={b.key} />
-                  <div className="md:w-64 shrink-0">
-                    <p className="font-medium leading-snug">{b.brand}</p>
-                    <p className="text-sm text-charcoal/60">{b.color} · {b.total} on hand</p>
-                  </div>
-                  <div className="flex flex-wrap gap-2 grow">
-                    {BLANK_SIZES.map((size) => (
-                      <label key={size} className="text-xs text-charcoal/70">
-                        <span className="block mb-1">{size}</span>
-                        <input type="number" name={`qty:${size}`} min={0} max={9999} defaultValue={b.counts[size] ?? 0} className="w-16 border border-charcoal/30 px-2 py-1.5 text-sm text-charcoal" />
-                      </label>
-                    ))}
-                  </div>
-                  <button className={button}>Save</button>
-                </form>
-              ))}
-            </div>
-          </div>
-        ))
+        <div className="mt-10 space-y-4">
+          <p className="text-sm text-charcoal/60">To fix a count, change the number and click Save. The change is recorded in the history.</p>
+          {[...inventoryByGarment.entries()].map(([garment, brands]) => (
+            <details key={garment} className="border-2 border-charcoal/20 bg-white p-4">
+              <summary className="cursor-pointer font-display text-xl">
+                {garment} <span className="text-sm font-sans font-normal text-charcoal/60">({brands.length} {brands.length === 1 ? 'brand' : 'brands'} · {brands.reduce((n, br) => n + br.total, 0)} on hand)</span>
+              </summary>
+              <div className="mt-4 space-y-3">
+                {brands.map((brand) => (
+                  <details key={brand.id} className="border border-charcoal/15 p-4">
+                    <summary className="cursor-pointer font-medium">
+                      {brand.brand} <span className="text-sm font-normal text-charcoal/60">({brand.colors.length} {brand.colors.length === 1 ? 'color' : 'colors'} · {brand.total} on hand)</span>
+                    </summary>
+                    <div className="mt-4 space-y-2">
+                      {brand.colors.map((b) => (
+                        <form key={b.key} action={correctBlankCounts} className={`border border-charcoal/15 p-3 flex flex-col md:flex-row md:items-center gap-3 ${b.total ? '' : 'opacity-60'}`}>
+                          <input type="hidden" name="key" value={b.key} />
+                          <div className="md:w-64 shrink-0">
+                            <p className="font-medium leading-snug">{b.color}</p>
+                            <p className="text-sm text-charcoal/60">{b.total} on hand</p>
+                          </div>
+                          <div className="flex flex-wrap gap-2 grow">
+                            {BLANK_SIZES.map((size) => (
+                              <label key={size} className="text-xs text-charcoal/70">
+                                <span className="block mb-1">{size}</span>
+                                <input type="number" name={`qty:${size}`} min={0} max={9999} defaultValue={b.counts[size] ?? 0} className="w-16 border border-charcoal/30 px-2 py-1.5 text-sm text-charcoal" />
+                              </label>
+                            ))}
+                          </div>
+                          <button className={button}>Save</button>
+                        </form>
+                      ))}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </details>
+          ))}
+        </div>
       )}
 
       {/* History */}
