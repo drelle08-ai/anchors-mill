@@ -58,4 +58,10 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'jesus-over-everything--t-shirt-shaka-wear-active-heather-gray': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-active-heather-gray.webp',
   'jesus-over-everything--t-shirt-shaka-wear-active-khaki': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-active-khaki.webp',
   'jesus-over-everything--t-shirt-shaka-wear-active-white': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-active-white.png',
+  'jesus-over-everything--t-shirt-shaka-wear-super-max-charcoal': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-super-max-charcoal.webp',
+  'jesus-over-everything--t-shirt-shaka-wear-super-max-green': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-super-max-green.webp',
+  'jesus-over-everything--t-shirt-shaka-wear-super-max-heather-gray': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-super-max-heather-gray.webp',
+  'jesus-over-everything--t-shirt-shaka-wear-super-max-purple': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-super-max-purple.webp',
+  'jesus-over-everything--t-shirt-shaka-wear-super-max-royal': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-super-max-royal.webp',
+  'jesus-over-everything--t-shirt-shaka-wear-super-max-white': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-super-max-white.png',
 }
