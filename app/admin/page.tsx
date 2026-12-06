@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic'
 export const metadata = { title: "Admin - Anchor's Mill", robots: { index: false, follow: false } }
 
 const label = 'text-[11px] font-medium uppercase tracking-[0.22em]'
-const button = `${label} border border-charcoal px-4 py-2 text-charcoal hover:bg-charcoal hover:text-white transition-colors`
+const button = `${label} bg-cobalt border border-cobalt px-4 py-2 text-white hover:bg-cobalt-dark transition-colors`
+const pill = `${label} border-2 border-charcoal bg-white px-4 py-2 text-charcoal hover:bg-cobalt hover:border-cobalt hover:text-white transition-colors`
 
 export default async function AdminPage({ searchParams }: { searchParams: { error?: string; saved?: string; blankOk?: string; blankError?: string } }) {
   if (!adminConfigured()) {
@@ -35,11 +36,11 @@ export default async function AdminPage({ searchParams }: { searchParams: { erro
 
   return (
     <Shell signOut>
-      <nav className="mb-10 flex flex-wrap gap-x-8 gap-y-3">
-        <a href="#blanks" className={`${label} hover:text-cobalt`}>Blank stock</a>
-        <a href="/admin/invoices" className={`${label} hover:text-cobalt`}>Invoices</a>
-        <a href="/admin/prices" className={`${label} hover:text-cobalt`}>Blank prices</a>
-        <a href="#requests" className={`${label} hover:text-cobalt`}>Quote requests{newCount ? ` (${newCount} new)` : ''}</a>
+      <nav className="mb-12 flex flex-wrap gap-3">
+        <a href="#blanks" className={pill}>Blank stock</a>
+        <a href="/admin/invoices" className={pill}>Invoices</a>
+        <a href="/admin/prices" className={pill}>Blank prices</a>
+        <a href="#requests" className={pill}>Quote requests{newCount ? ` (${newCount} new)` : ''}</a>
       </nav>
 
       <BlankStockSection ok={searchParams.blankOk} error={searchParams.blankError} />
@@ -51,7 +52,7 @@ export default async function AdminPage({ searchParams }: { searchParams: { erro
         ) : (
           <ul className="mt-6 space-y-4">
             {requests.map((r) => (
-              <li key={r.id} className={`border p-5 ${r.status === 'NEW' ? 'border-cobalt' : 'border-charcoal/15 opacity-70'}`}>
+              <li key={r.id} className={`border-2 bg-white p-5 ${r.status === 'NEW' ? 'border-cobalt' : 'border-charcoal/15 opacity-70'}`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-3">
                   <p className="font-medium">
                     {r.name} {r.status === 'NEW' && <span className={`${label} ml-2 text-cobalt`}>New</span>}
@@ -85,14 +86,16 @@ export default async function AdminPage({ searchParams }: { searchParams: { erro
 
 function Shell({ children, signOut }: { children: React.ReactNode; signOut?: boolean }) {
   return (
-    <main className="min-h-screen bg-white px-6 lg:px-10 py-10">
-      <div className="max-w-6xl mx-auto">
-        <div className="flex items-center justify-between mb-12">
-          <a href="/" aria-label="Anchor's Mill home"><Logo /></a>
+    <main className="min-h-screen bg-mist">
+      <header className="bg-cobalt text-white">
+        <div className="max-w-6xl mx-auto px-6 lg:px-10 py-8 flex items-center justify-between gap-6">
+          <a href="/" aria-label="Anchor's Mill home" className="text-white"><Logo tone="light" /></a>
           {signOut && (
-            <form action={logout}><button className={button}>Sign out</button></form>
+            <form action={logout}><button className={`${label} border border-white/70 px-4 py-2 text-white hover:bg-white hover:text-cobalt transition-colors`}>Sign out</button></form>
           )}
         </div>
+      </header>
+      <div className="max-w-6xl mx-auto px-6 lg:px-10 py-12">
         {children}
       </div>
     </main>

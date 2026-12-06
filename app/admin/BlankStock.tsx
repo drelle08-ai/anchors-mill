@@ -7,8 +7,8 @@ import { getShopItems } from '@/lib/blankShop'
 import { SHOP_DESIGNS, SHOP_SIZES, blankTitle } from '@/lib/shop'
 
 const label = 'text-[11px] font-medium uppercase tracking-[0.22em]'
-const button = `${label} border border-charcoal px-4 py-2 text-charcoal hover:bg-charcoal hover:text-white transition-colors`
-const field = 'w-full border border-charcoal/30 px-3 py-2 text-sm bg-white'
+const button = `${label} bg-cobalt border border-cobalt px-4 py-2 text-white hover:bg-cobalt-dark transition-colors disabled:opacity-50`
+const field = 'w-full border border-charcoal/30 px-3 py-2 text-sm bg-white focus:border-cobalt focus:outline-none'
 
 type Blank = { key: string; garment: string; brand: string; color: string; counts: Record<string, number>; total: number }
 
