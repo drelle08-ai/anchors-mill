@@ -55,6 +55,13 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
     printGroups.set(id, g)
   }
 
+  // Garment order for the printing section, then brands within each garment.
+  const GARMENT_ORDER = ['T-shirt', 'Long sleeve', 'Sweatshirt', 'Hoodie']
+  const byGarment = new Map<string, { id: string; garment: string; brand: string; colors: Blank[] }[]>()
+  for (const g of printGroups.values()) byGarment.set(g.garment, [...(byGarment.get(g.garment) ?? []), g])
+  const garmentKeys = [...byGarment.keys()].sort((a, b) => (GARMENT_ORDER.indexOf(a) < 0 ? 99 : GARMENT_ORDER.indexOf(a)) - (GARMENT_ORDER.indexOf(b) < 0 ? 99 : GARMENT_ORDER.indexOf(b)) || a.localeCompare(b))
+  const sortedByGarment = new Map(garmentKeys.map((k) => [k, byGarment.get(k)!]))
+
   // Printed pieces the Shop sells (read-only here; moved in and out by the forms below).
   let printed: Awaited<ReturnType<typeof getShopItems>> = []
   try {
@@ -96,7 +103,13 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
           Pick a design, then enter how many to print in each color and size. Leave a box empty or 0 to skip it. The number on hand
           shows in each box, and you can print several sizes and colors in one move.
         </p>
-        {[...printGroups.values()].map((g) => (
+        {[...sortedByGarment.entries()].map(([garment, brands]) => (
+          <details key={garment} className="mt-4 border-2 border-charcoal/20 bg-white p-4">
+            <summary className="cursor-pointer font-display text-xl">
+              {garment} <span className="text-sm font-sans font-normal text-charcoal/60">({brands.length} {brands.length === 1 ? 'brand' : 'brands'})</span>
+            </summary>
+            <div className="mt-4 space-y-3">
+              {brands.map((g) => (
           <details key={g.id} className="mt-4 border border-charcoal/15 p-4">
             <summary className="cursor-pointer font-medium">
               {g.garment} · {g.brand} <span className="text-sm font-normal text-charcoal/60">({g.colors.length} {g.colors.length === 1 ? 'color' : 'colors'})</span>
@@ -141,6 +154,9 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
               </div>
               <button className={button}>Move to Shop</button>
             </form>
+          </details>
+              ))}
+            </div>
           </details>
         ))}
       </section>
