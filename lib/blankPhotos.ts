@@ -56,4 +56,6 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'faith--hoodie-shaka-wear-fleece-heather-gray': '/products/blanks/faith--hoodie-shaka-wear-fleece-heather-gray.webp',
   'jesus-over-everything--t-shirt-shaka-wear-active-charcoal': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-active-charcoal.webp',
   'jesus-over-everything--t-shirt-shaka-wear-active-heather-gray': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-active-heather-gray.webp',
+  'jesus-over-everything--t-shirt-shaka-wear-active-khaki': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-active-khaki.webp',
+  'jesus-over-everything--t-shirt-shaka-wear-active-white': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-active-white.png',
 }
