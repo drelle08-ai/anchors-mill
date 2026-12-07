@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { BLANK_SIZES, compareBlanks } from '@/lib/blanks'
 import { correctBlankCounts, moveBlanksToShop, uploadBlankInventory, useBlankForCustom } from './blank-actions'
-import { returnToBlank, setShopSale } from './printed-actions'
+import { moveBackToBlank, setShopSales } from './printed-actions'
 import { getShopItems } from '@/lib/blankShop'
 import { SHOP_DESIGNS, SHOP_SIZES, blankTitle } from '@/lib/shop'
 
@@ -180,49 +180,54 @@ export async function BlankStockSection({ ok, error }: { ok?: string; error?: st
         {printed.length === 0 ? (
           <p className="mt-2 text-sm text-charcoal/70">Nothing printed yet. Move blanks in with the form below.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-charcoal/10 text-sm">
-            {printed.map((b) => {
-              const sizes = SHOP_SIZES.filter((s) => b.stock[s])
-              return (
-                <li key={b.id} className="py-4 space-y-3">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-medium">
-                      {b.designName} · {blankTitle(b.brand, b.color)}
-                      {b.salePrice != null && <span className="ml-2 text-xs font-medium text-red-700">On sale: ${(b.salePrice / 100).toFixed(2)}</span>}
-                    </span>
-                    <span className="text-charcoal/70">{sizes.map((s) => `${s} ${b.stock[s]}`).join(' · ')}</span>
-                  </div>
+          // One form for the whole list: check items for a sale change, type quantities to move back, then pick the button.
+          <form className="mt-3 space-y-5">
+            {/* Keeps Enter from submitting the form with a sale action by accident. */}
+            <button type="submit" disabled aria-hidden="true" tabIndex={-1} className="hidden" />
 
-                  <div className="flex flex-wrap items-end gap-6">
-                    <form action={setShopSale} className="flex items-end gap-2">
-                      <input type="hidden" name="productId" value={b.id} />
-                      <label className="text-xs text-charcoal/70">
-                        Sale price $
-                        <input type="text" inputMode="decimal" name="salePrice" defaultValue={b.salePrice != null ? String(b.salePrice / 100) : ''} placeholder={`regular $${(b.price / 100).toFixed(0)}`} className="mt-1 block w-32 border border-charcoal/30 px-2 py-2 text-sm" />
-                      </label>
-                      <button className={button}>Save sale</button>
-                    </form>
+            <div className="flex flex-wrap items-end gap-4 border border-charcoal/15 bg-mist p-4">
+              <label className="text-xs text-charcoal/70">
+                Sale price for checked items $
+                <input type="text" inputMode="decimal" name="salePrice" placeholder="e.g. 20" className="mt-1 block w-32 border border-charcoal/30 bg-white px-2 py-2 text-sm" />
+              </label>
+              <button formAction={setShopSales} className={button}>Save sale on checked</button>
+              <p className="basis-full text-xs text-charcoal/70">Leave the price empty and click Save sale on checked to end the sale on those items.</p>
+            </div>
 
-                    <form action={returnToBlank} className="flex items-end gap-2">
-                      <input type="hidden" name="productId" value={b.id} />
-                      <input type="hidden" name="key" value={b.key} />
-                      <label className="text-xs text-charcoal/70">
-                        Move back to blank
-                        <select name="size" className="mt-1 block border border-charcoal/30 px-2 py-2 text-sm bg-white">
-                          {sizes.map((s) => <option key={s} value={s}>{s} ({b.stock[s]})</option>)}
-                        </select>
+            <ul className="divide-y divide-charcoal/10 text-sm">
+              {printed.map((b) => {
+                const sizes = SHOP_SIZES.filter((s) => b.stock[s])
+                return (
+                  <li key={b.id} className="space-y-3 py-4">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <label className="flex items-center gap-3 font-medium">
+                        <input type="checkbox" name="productId" value={b.id} className="h-4 w-4" />
+                        <span>
+                          {b.designName} · {blankTitle(b.brand, b.color)}
+                          {b.salePrice != null && <span className="ml-2 text-xs font-medium text-red-700">On sale: ${(b.salePrice / 100).toFixed(2)}</span>}
+                        </span>
                       </label>
-                      <label className="text-xs text-charcoal/70">
-                        How many
-                        <input type="number" name="quantity" min={1} required className="mt-1 block w-24 border border-charcoal/30 px-2 py-2 text-sm" />
-                      </label>
-                      <button className={button}>Move back</button>
-                    </form>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
+                      <span className="text-charcoal/70">{sizes.map((s) => `${s} ${b.stock[s]}`).join(' · ')}</span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-4 pl-7">
+                      {sizes.map((s) => (
+                        <label key={s} className="text-xs text-charcoal/70">
+                          Move back {s} (on hand {b.stock[s]})
+                          <input type="number" name={`back:${b.id}:${s}`} min={0} max={b.stock[s]} placeholder="0" className="mt-1 block w-24 border border-charcoal/30 bg-white px-2 py-2 text-sm" />
+                        </label>
+                      ))}
+                    </div>
+                    <input type="hidden" name={`key:${b.id}`} value={b.key} />
+                  </li>
+                )
+              })}
+            </ul>
+
+            <div className="flex justify-end">
+              <button formAction={moveBackToBlank} className={button}>Move back to blank</button>
+            </div>
+          </form>
         )}
       </div>
 
