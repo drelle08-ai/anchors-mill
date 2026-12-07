@@ -1,9 +1,9 @@
-import Link from 'next/link'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { getShopItems, type ShopItem } from '@/lib/blankShop'
 import { SHIPPING_FLAT_RATE, formatPrice } from '@/lib/products'
-import { blankTitle, itemPrice, regularItemPrice } from '@/lib/shop'
+import { groupShopItems } from '@/lib/shopGroups'
+import { ShopGroupCard } from '@/components/ShopGroupCard'
 
 // Stock changes with every sale, so this page is built on each visit.
 export const dynamic = 'force-dynamic'
@@ -35,7 +35,7 @@ function sections(blanks: ShopItem[]) {
 export default async function ShopPage() {
   let blanks: ShopItem[] | null = null
   try {
-    blanks = await getShopItems()
+    blanks = await getShopItems(true)
   } catch (error) {
     console.error('Shop unavailable:', error)
   }
@@ -73,24 +73,8 @@ export default async function ShopPage() {
             <div className="max-w-7xl mx-auto">
               <h2 className="text-2xl md:text-3xl border-t border-charcoal/15 pt-10 mb-8">{name}</h2>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-12">
-                {items.map((item) => (
-                  <Link key={item.id} href={`/shop/${item.id}`} className="group block">
-                    <div className="aspect-[4/5] overflow-hidden bg-mist">
-                      <img src={item.image} alt={`${item.designName}, ${blankTitle(item.brand, item.color)}`} loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                    </div>
-                    <p className="mt-4 font-display text-lg leading-snug">{item.designName}</p>
-                    <p className="text-sm text-charcoal/70">{blankTitle(item.brand, item.color)}</p>
-                    <p className="mt-1 text-sm font-medium">
-                      {itemPrice(item.price, item.salePrice, 'S') < regularItemPrice(item.price, 'S') ? (
-                        <>
-                          <span className="text-red-700">{formatPrice(itemPrice(item.price, item.salePrice, 'S'))}</span>{' '}
-                          <s className="text-charcoal/50">{formatPrice(regularItemPrice(item.price, 'S'))}</s>
-                        </>
-                      ) : (
-                        formatPrice(regularItemPrice(item.price, 'S'))
-                      )}
-                    </p>
-                  </Link>
+                {groupShopItems(items).map((group) => (
+                  <ShopGroupCard key={group.key} group={group} />
                 ))}
               </div>
             </div>

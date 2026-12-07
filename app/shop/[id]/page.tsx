@@ -12,16 +12,17 @@ import { blankTitle } from '@/lib/shop'
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: { id: string } }) {
-  const item = await getShopItem(params.id).catch(() => undefined)
+  const item = await getShopItem(params.id, true).catch(() => undefined)
   return item ? { title: `${item.designName} ${blankTitle(item.brand, item.color)} - Anchor's Mill` } : {}
 }
 
 const label = 'text-[11px] font-medium uppercase tracking-[0.22em]'
 
 export default async function ProductPage({ params }: { params: { id: string } }) {
-  const item = await getShopItem(params.id)
+  // Sold-out colors still get a page (shown dimmed in the listing), so include them here.
+  const item = await getShopItem(params.id, true)
   if (!item) notFound()
-  const others = await getShopItems()
+  const others = await getShopItems(true)
 
   // AddToCart works from a Product; this is the design on this blank.
   const product: Product = {
