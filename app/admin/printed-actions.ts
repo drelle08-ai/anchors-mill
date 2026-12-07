@@ -129,48 +129,4 @@ export async function moveBackToBlank(formData: FormData) {
   done('ok', `Moved ${total} piece${total === 1 ? '' : 's'} back to blank stock.`)
 }
 
-/** Sets the regular price for one blank garment (garment + brand + color), in dollars. Empty clears it. */
-export async function setBlankPrice(formData: FormData) {
-  if (!isAdmin()) redirect('/admin')
-  const key = String(formData.get('key') ?? '')
-  const text = String(formData.get('price') ?? '').trim()
-  if (!key) done('error', 'That blank wasn’t found.')
-  if (!text) {
-    await prisma.blankPrice.deleteMany({ where: { key } })
-    revalidatePath('/admin')
-    revalidatePath('/shop')
-    done('ok', 'Price cleared: this blank uses each design’s regular price.')
-  }
-  const dollars = Number(text.replace(/^\$/, ''))
-  const cents = Math.round(dollars * 100)
-  if (!Number.isFinite(dollars) || cents <= 0) done('error', 'Enter the price in dollars, like 25 or 27.50.')
-  await prisma.blankPrice.upsert({ where: { key }, create: { key, priceCents: cents }, update: { priceCents: cents } })
-  revalidatePath('/admin')
-  revalidatePath('/shop')
-  revalidatePath('/cart')
-  done('ok', `Price set to $${(cents / 100).toFixed(2)}.`)
-}
 
-/**
- * Sets the regular price for every blank of one garment (all brands and colors), in dollars.
- * Blanks of that garment added later keep their own price until it is set.
- */
-export async function setGarmentPrice(formData: FormData) {
-  if (!isAdmin()) redirect('/admin')
-  const garment = String(formData.get('garment') ?? '')
-  const text = String(formData.get('price') ?? '').trim()
-  const dollars = Number(text.replace(/^\$/, ''))
-  const cents = Math.round(dollars * 100)
-  if (!garment) done('error', 'Choose a garment.')
-  if (!Number.isFinite(dollars) || cents <= 0) done('error', 'Enter the price in dollars, like 35 or 27.50.')
-
-  const keys = await prisma.blankStock.findMany({ where: { garment }, distinct: ['key'], select: { key: true } })
-  if (keys.length === 0) done('error', `No ${garment} blanks were found.`)
-  await prisma.$transaction(
-    keys.map(({ key }) => prisma.blankPrice.upsert({ where: { key }, create: { key, priceCents: cents }, update: { priceCents: cents } })),
-  )
-  revalidatePath('/admin')
-  revalidatePath('/shop')
-  revalidatePath('/cart')
-  done('ok', `Set $${(cents / 100).toFixed(2)} on ${keys.length} ${garment} blank${keys.length === 1 ? '' : 's'}.`)
-}
