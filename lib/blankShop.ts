@@ -22,8 +22,12 @@ export type ShopItem = {
   salePrice?: number
 }
 
-/** Every Shop item with printed pieces for sale, in a stable order. */
-export async function getShopItems(): Promise<ShopItem[]> {
+/**
+ * Every Shop item with printed pieces for sale, in a stable order.
+ * Items with no pieces on hand are left out unless includeSoldOut is set (the shop listing
+ * shows them dimmed). Checkout and the cart always use the default, in-stock only.
+ */
+export async function getShopItems(includeSoldOut = false): Promise<ShopItem[]> {
   const names = await prisma.blankStock.findMany({ distinct: ['key'], select: { key: true, garment: true, brand: true, color: true } })
 
   // Every possible item id (design x blank) and what it stands for.
@@ -34,7 +38,9 @@ export async function getShopItems(): Promise<ShopItem[]> {
   if (candidates.size === 0) return []
 
   const [printed, listings, blankPrices] = await Promise.all([
-    prisma.stockLevel.findMany({ where: { productId: { in: [...candidates.keys()] }, quantity: { gt: 0 } } }),
+    prisma.stockLevel.findMany({
+      where: { productId: { in: [...candidates.keys()] }, ...(includeSoldOut ? {} : { quantity: { gt: 0 } }) },
+    }),
     prisma.shopListing.findMany({ where: { salePrice: { not: null } }, select: { productId: true, salePrice: true } }),
     prisma.blankPrice.findMany(),
   ])
@@ -70,9 +76,9 @@ export async function getShopItems(): Promise<ShopItem[]> {
   )
 }
 
-/** The Shop item with this id, or undefined when it has no printed pieces on hand. */
-export async function getShopItem(id: string): Promise<ShopItem | undefined> {
-  return (await getShopItems()).find((i) => i.id === id)
+/** The Shop item with this id, or undefined when it has no printed pieces on hand (unless includeSoldOut). */
+export async function getShopItem(id: string, includeSoldOut = false): Promise<ShopItem | undefined> {
+  return (await getShopItems(includeSoldOut)).find((i) => i.id === id)
 }
 
 /** The regular price set for one blank (in cents), or undefined when it uses the design's price. */
