@@ -35,7 +35,7 @@ function sections(blanks: ShopItem[]) {
 export default async function ShopPage() {
   let blanks: ShopItem[] | null = null
   try {
-    blanks = await getShopItems(true)
+    blanks = await getShopItems()
   } catch (error) {
     console.error('Shop unavailable:', error)
   }
