@@ -150,3 +150,27 @@ export async function setBlankPrice(formData: FormData) {
   revalidatePath('/cart')
   done('ok', `Price set to $${(cents / 100).toFixed(2)}.`)
 }
+
+/**
+ * Sets the regular price for every blank of one garment (all brands and colors), in dollars.
+ * Blanks of that garment added later keep their own price until it is set.
+ */
+export async function setGarmentPrice(formData: FormData) {
+  if (!isAdmin()) redirect('/admin')
+  const garment = String(formData.get('garment') ?? '')
+  const text = String(formData.get('price') ?? '').trim()
+  const dollars = Number(text.replace(/^\$/, ''))
+  const cents = Math.round(dollars * 100)
+  if (!garment) done('error', 'Choose a garment.')
+  if (!Number.isFinite(dollars) || cents <= 0) done('error', 'Enter the price in dollars, like 35 or 27.50.')
+
+  const keys = await prisma.blankStock.findMany({ where: { garment }, distinct: ['key'], select: { key: true } })
+  if (keys.length === 0) done('error', `No ${garment} blanks were found.`)
+  await prisma.$transaction(
+    keys.map(({ key }) => prisma.blankPrice.upsert({ where: { key }, create: { key, priceCents: cents }, update: { priceCents: cents } })),
+  )
+  revalidatePath('/admin')
+  revalidatePath('/shop')
+  revalidatePath('/cart')
+  done('ok', `Set $${(cents / 100).toFixed(2)} on ${keys.length} ${garment} blank${keys.length === 1 ? '' : 's'}.`)
+}
