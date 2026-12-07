@@ -22,78 +22,111 @@ function designOf(productId: string) {
 }
 
 /**
- * Sets or clears the sale price of one printed item (a design on one blank).
- * Enter the sale price in dollars; leave it empty to end the sale.
+ * Sets or ends the sale on every checked printed item at once.
+ * Enter the sale price in dollars; leave it empty to end the sale on the checked items.
+ * Nothing changes if any checked item has a sale price at or above its regular price.
  */
-export async function setShopSale(formData: FormData) {
+export async function setShopSales(formData: FormData) {
   if (!isAdmin()) redirect('/admin')
-  const productId = String(formData.get('productId') ?? '')
-  const text = String(formData.get('salePrice') ?? '').trim()
-  const design = designOf(productId)
-  if (!design) done('error', 'That item wasn’t found.')
-  const item = (await getShopItems()).find((i) => i.id === productId)
-  const regular = item?.price ?? design.price
+  const ids = [...new Set(formData.getAll('productId').map(String))]
+  if (ids.length === 0) done('error', 'Check at least one item to put on sale or end its sale.')
 
+  // Include sold-out items so their regular price is still known.
+  const items = await getShopItems(true)
+  const rows = ids.map((id) => {
+    const design = designOf(id)
+    if (!design) done('error', 'An item wasn’t found. Nothing was changed.')
+    return { id, regular: items.find((i) => i.id === id)?.price ?? design.price }
+  })
+
+  const text = String(formData.get('salePrice') ?? '').trim()
   let cents: number | null = null
   if (text) {
     const dollars = Number(text.replace(/^\$/, ''))
-    cents = Math.round(dollars * 100)
     if (!Number.isFinite(dollars) || dollars <= 0) done('error', 'Enter the sale price in dollars, like 20 or 19.99.')
-    if (cents >= regular) done('error', `The sale price must be less than the regular price of $${regular / 100}.`)
+    cents = Math.round(dollars * 100)
+    const tooHigh = rows.find((r) => cents! >= r.regular)
+    if (tooHigh) done('error', `The sale price must be less than the regular price of $${tooHigh.regular / 100}. Nothing was changed.`)
   }
 
-  await prisma.shopListing.upsert({
-    where: { productId },
-    create: { productId, listed: false, salePrice: cents },
-    update: { salePrice: cents },
-  })
+  await prisma.$transaction(
+    rows.map((r) =>
+      prisma.shopListing.upsert({
+        where: { productId: r.id },
+        create: { productId: r.id, listed: false, salePrice: cents },
+        update: { salePrice: cents },
+      }),
+    ),
+  )
   revalidatePath('/admin')
   revalidatePath('/shop')
   revalidatePath('/cart')
-  done('ok', cents ? `On sale for $${(cents / 100).toFixed(2)} (regular price $${regular / 100}).` : 'Sale ended: back to the regular price.')
+  done(
+    'ok',
+    cents
+      ? `On sale for $${(cents / 100).toFixed(2)} on ${rows.length} item${rows.length === 1 ? '' : 's'}.`
+      : `Sale ended on ${rows.length} item${rows.length === 1 ? '' : 's'}: back to the regular price.`,
+  )
 }
 
 /**
- * Moves printed pieces that haven't sold back to blank stock, in the same size.
+ * Moves printed pieces that haven't sold back to blank stock, for every size entered at once.
+ * Fields are named back:<productId>:<size>, with the blank's key in key:<productId>.
+ * Nothing moves if any one line isn't available.
  */
-export async function returnToBlank(formData: FormData) {
+export async function moveBackToBlank(formData: FormData) {
   if (!isAdmin()) redirect('/admin')
-  const productId = String(formData.get('productId') ?? '')
-  const size = String(formData.get('size') ?? '')
-  const n = Number(formData.get('quantity'))
-  const quantity = Number.isInteger(n) && n > 0 && n <= MAX_UNITS ? n : null
-  if (!designOf(productId) || !SHOP_SIZES.includes(size)) done('error', 'Choose the item and size to move back.')
-  if (!quantity) done('error', 'Enter how many to move back (a whole number).')
 
-  // The blank behind this item: its key comes from the printed item shown on the page.
-  const key = String(formData.get('key') ?? '')
-  const name = await prisma.blankStock.findFirst({ where: { key }, select: { garment: true, brand: true, color: true } })
-  if (!name) done('error', 'That blank wasn’t found.')
+  const moves: { productId: string; size: string; quantity: number; key: string }[] = []
+  for (const [name, value] of formData.entries()) {
+    if (!name.startsWith('back:')) continue
+    const [, productId, size] = name.split(':')
+    const text = String(value).trim()
+    if (!text || text === '0') continue
+    const quantity = Number(text)
+    if (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_UNITS) done('error', `Enter whole numbers to move back. Nothing was moved.`)
+    if (!designOf(productId) || !SHOP_SIZES.includes(size)) done('error', 'An item or size wasn’t found. Nothing was moved.')
+    moves.push({ productId, size, quantity, key: String(formData.get(`key:${productId}`) ?? '') })
+  }
+  if (moves.length === 0) done('error', 'Enter how many to move back in at least one size.')
+
+  // The blank behind each line, looked up once per blank.
+  const names = new Map<string, { garment: string; brand: string; color: string }>()
+  for (const m of moves) {
+    if (names.has(m.key)) continue
+    const name = await prisma.blankStock.findFirst({ where: { key: m.key }, select: { garment: true, brand: true, color: true } })
+    if (!name) done('error', 'A blank wasn’t found. Nothing was moved.')
+    names.set(m.key, name)
+  }
 
   try {
     await prisma.$transaction(async (tx) => {
-      const taken = await tx.stockLevel.updateMany({
-        where: { productId, size, quantity: { gte: quantity } },
-        data: { quantity: { decrement: quantity } },
-      })
-      if (taken.count !== 1) throw new NotEnough()
-      await tx.blankStock.upsert({
-        where: { key_size: { key, size } },
-        create: { key, garment: name.garment, brand: name.brand, color: name.color, size, quantity },
-        update: { quantity: { increment: quantity } },
-      })
-      await tx.blankMovement.create({
-        data: { kind: 'RETURNED', garment: name.garment, brand: name.brand, color: name.color, size, quantity, productId },
-      })
+      for (const m of moves) {
+        const name = names.get(m.key)!
+        const taken = await tx.stockLevel.updateMany({
+          where: { productId: m.productId, size: m.size, quantity: { gte: m.quantity } },
+          data: { quantity: { decrement: m.quantity } },
+        })
+        if (taken.count !== 1) throw new NotEnough(`${m.quantity} × ${m.size} ${blankTitle(name.brand, name.color)}`)
+        await tx.blankStock.upsert({
+          where: { key_size: { key: m.key, size: m.size } },
+          create: { key: m.key, garment: name.garment, brand: name.brand, color: name.color, size: m.size, quantity: m.quantity },
+          update: { quantity: { increment: m.quantity } },
+        })
+        await tx.blankMovement.create({
+          data: { kind: 'RETURNED', garment: name.garment, brand: name.brand, color: name.color, size: m.size, quantity: m.quantity, productId: m.productId },
+        })
+      }
     })
   } catch (e) {
-    if (e instanceof NotEnough) done('error', `Not enough printed pieces in size ${size} to move back ${quantity}.`)
+    if (e instanceof NotEnough) done('error', `Not enough printed pieces for ${e.message}. Nothing was moved.`)
     throw e
   }
 
   revalidatePath('/admin')
   revalidatePath('/shop')
-  done('ok', `Moved ${quantity} × ${size} ${blankTitle(name.brand, name.color)} back to blank stock.`)
+  const total = moves.reduce((sum, m) => sum + m.quantity, 0)
+  done('ok', `Moved ${total} piece${total === 1 ? '' : 's'} back to blank stock.`)
 }
 
 /** Sets the regular price for one blank garment (garment + brand + color), in dollars. Empty clears it. */
