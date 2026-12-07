@@ -5,7 +5,7 @@ import { adminConfigured, isAdmin } from '@/lib/admin-auth'
 import { BLANK_SIZES, compareBlanks } from '@/lib/blanks'
 import { SHOP_DESIGNS } from '@/lib/shop'
 import { formatPrice } from '@/lib/products'
-import { setBlankPrice } from '../printed-actions'
+import { setBlankPrice, setGarmentPrice } from '../printed-actions'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: "Prices - Anchor's Mill", robots: { index: false, follow: false } }
@@ -42,6 +42,24 @@ export default async function PricesPage({ searchParams }: { searchParams: { ok?
           Set the regular price for each blank. Every design printed on it uses this price, plus the 2XL and 3XL upcharge. Blanks with no
           price use each design’s regular price{SHOP_DESIGNS[0] ? ` (${formatPrice(SHOP_DESIGNS[0].price)} for ${SHOP_DESIGNS[0].name})` : ''}.
         </p>
+
+        <form action={setGarmentPrice} className="mt-8 flex flex-wrap items-end gap-3 border border-charcoal/15 p-4">
+          <label className="text-xs text-charcoal/70">
+            Set one price for a whole garment
+            <select name="garment" required className={`mt-1 block ${field} bg-white`}>
+              <option value="">Choose a garment</option>
+              {[...new Set(blanks.map((b) => b.garment))].map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs text-charcoal/70">
+            Price $
+            <input type="text" inputMode="decimal" name="price" required placeholder="e.g. 35" className={`mt-1 block w-24 ${field}`} />
+          </label>
+          <button className={button}>Set for all of this garment</button>
+          <p className="basis-full text-xs text-charcoal/60">Applies to every brand and color of that garment below. You can still change any single blank in its row.</p>
+        </form>
 
         {searchParams.ok && <p role="status" className="mt-6 border border-cobalt/40 bg-cobalt/5 px-4 py-3 text-sm">{searchParams.ok}</p>}
         {searchParams.error && <p role="alert" className="mt-6 border border-red-700/40 bg-red-50 px-4 py-3 text-sm text-red-800">{searchParams.error}</p>}
