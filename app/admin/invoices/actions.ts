@@ -43,7 +43,9 @@ export async function createInvoice(formData: FormData) {
   for (let i = 1; i <= LINE_COUNT; i++) {
     const type = String(formData.get(`type_${i}`) ?? '')
     const qtyText = String(formData.get(`qty_${i}`) ?? '').trim()
-    if (!type && !qtyText) continue
+    // A line is in use only if something besides its quantity is filled in: the quantity box starts at 1 on every line.
+    const used = ['type', 'blank', 'design', 'desc', 'price'].some((f) => String(formData.get(`${f}_${i}`) ?? '').trim() !== '')
+    if (!used) continue
     const quantity = Number(qtyText || 1)
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QTY) back('error', `Line ${i}: enter a whole-number quantity.`)
 
