@@ -86,8 +86,9 @@ export async function createInvoice(formData: FormData) {
   try {
     sent = await sendStripeInvoice({ name, email, phone: phone || undefined, lines, shippingCents, terms })
   } catch (error) {
-    console.error('Invoice failed:', error instanceof Error ? error.message : error)
-    back('error', 'The invoice couldn’t be sent. Check the Stripe permissions and try again. Nothing was moved out of stock.')
+    const reason = error instanceof Error ? error.message : String(error)
+    console.error('Invoice failed:', reason)
+    back('error', `The invoice couldn’t be sent. Stripe said: ${reason}. Nothing was moved out of stock.`)
   }
 
   // Invoice sent: take the blanks out of stock and record it.
