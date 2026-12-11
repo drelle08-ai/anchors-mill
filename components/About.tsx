@@ -63,6 +63,14 @@ export function About() {
           </a>
         </div>
       </div>
+      <div className="max-w-7xl mx-auto mt-20">
+        <img
+          src="/brand/our-story-collage.webp"
+          alt="Anchor's Mill brand collage: the Faith and Matthew 9:22 designs, folded sweatshirts, a Jesus Over Everything tee and a Faith hoodie"
+          loading="lazy"
+          className="w-full h-auto"
+        />
+      </div>
     </section>
   )
 }
