@@ -16,12 +16,47 @@ export function About() {
         <div className="lg:col-span-5 lg:col-start-8 space-y-8">
           <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-cobalt-light">Our story</p>
           <blockquote className="font-display text-4xl md:text-5xl leading-tight">
-            Designed with purpose. <span className="text-cobalt-light">Made to be worn.</span>
+            Rooted in Faith. <span className="text-cobalt-light">Crafted with Purpose.</span>
           </blockquote>
           <div className="space-y-5 text-base leading-relaxed text-white/80">
-            <p>Anchor&rsquo;s Mill is built on quality, authenticity, and fearless self-expression. Every design starts with a purpose.</p>
-            <p>We believe clothing tells a story, and each piece should celebrate the person who wears it.</p>
-            <p>Based in Georgia, we blend heritage craftsmanship with contemporary design for the modern iconoclast.</p>
+            <p>
+              Welcome to Anchor&rsquo;s Mill Apparel, a Christian small business born from a deep passion for creating. Our story
+              began when a former teacher stepped away from the classroom to prioritize her health and build a meaningful
+              work-from-home business.
+            </p>
+            <p>
+              Today, that same heart for teaching and serving others goes into every item we make. Our mission is to craft
+              inspirational pieces that help you share your faith, alongside thoughtful custom creations tailored just for you.
+              Whether you are looking for daily encouragement or a personalized gift, we are honored to serve you.
+            </p>
+            <div className="space-y-3">
+              <h3 className="font-display text-xl text-white">Why &ldquo;Anchor&rsquo;s Mill&rdquo;?</h3>
+              <p>
+                An anchor holds steady when the waters get rough. Scripture calls our hope in Christ &ldquo;an anchor of the soul,
+                both sure and stedfast&rdquo; (Hebrews 6:19). A mill is where raw material is shaped into something useful, one
+                careful step at a time. That&rsquo;s what we hope to be: a place where faith is built, and where every shirt carries
+                a reminder of what keeps us grounded.
+              </p>
+            </div>
+            <div className="space-y-3">
+              <h3 className="font-display text-xl text-white">Made for the moments that bring people together</h3>
+              <p>
+                We create custom shirts for business teams, family reunions, church groups, holidays and family fun. Tell us about
+                your event, and we&rsquo;ll help bring your idea to life, from a simple logo on the chest to names and dates across
+                the back.
+              </p>
+            </div>
+            <div className="space-y-3">
+              <h3 className="font-display text-xl text-white">How it works</h3>
+              <p>
+                Send us your event date, how many shirts you need and your idea. We&rsquo;ll reply with a quote and a design proof,
+                and nothing is printed until you approve it. Every order is printed by hand right here in Georgia.
+              </p>
+            </div>
+            <p>
+              Thank you for supporting our family business. We pray that what you wear reminds you, and everyone who sees it, that
+              there is an anchor that holds
+            </p>
           </div>
           <a href="#contact" className="inline-flex items-center gap-2 border border-white px-7 py-4 text-[11px] font-medium uppercase tracking-[0.22em] hover:bg-white hover:text-charcoal transition-colors">
             Get in touch <span aria-hidden="true">&#8599;</span>
