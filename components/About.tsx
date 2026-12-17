@@ -56,10 +56,10 @@ export function About() {
       <div className="max-w-3xl mx-auto mt-20 text-center space-y-8">
         <p className="text-base md:text-lg leading-relaxed text-white/80">
           Thank you for supporting our family business. We pray that what you wear reminds you, and everyone who sees it, that
-          there is an anchor that holds
+          there is an anchor that holds you close to Christ.
         </p>
         <a
-          href="#contact"
+          href="/quote"
           className="inline-flex items-center gap-2 border border-white px-7 py-4 text-[11px] font-medium uppercase tracking-[0.22em] hover:bg-white hover:text-charcoal transition-colors"
         >
           Get in touch <span aria-hidden="true">&#8599;</span>

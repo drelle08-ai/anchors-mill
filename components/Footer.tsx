@@ -17,7 +17,7 @@ export function Footer() {
               <li><a href="/pricing" className="hover:text-white">Pricing</a></li>
               <li><a href="/#collections" className="hover:text-white">Custom Apparel</a></li>
               <li><a href="/#about" className="hover:text-white">Our story</a></li>
-              <li><a href="/#contact" className="hover:text-white">Connect</a></li>
+              <li><a href="/quote" className="hover:text-white">Connect</a></li>
             </ul>
           </div>
         </div>
@@ -25,8 +25,7 @@ export function Footer() {
         <div className="border-t border-white/15 pt-8 flex flex-col sm:flex-row justify-between gap-4 text-xs text-white/60">
           <p>&copy; {new Date().getFullYear()} Anchor&rsquo;s Mill. Made in Georgia.</p>
           <div className="flex gap-6">
-            <a href="#" className="hover:text-white">Instagram</a>
-            <a href="#" className="hover:text-white">Twitter</a>
+            <a href="https://www.instagram.com/anchors_mill_ts" target="_blank" rel="noopener noreferrer" className="hover:text-white">Instagram</a>
           </div>
         </div>
       </div>
