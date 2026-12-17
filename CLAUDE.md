@@ -144,12 +144,13 @@ The Pricing page and calculator use these prices (per piece, front print include
 
 | Item | Price |
 |------|-------|
-| T-shirt, quarter front (chest) | $20 |
+| T-shirt, quarter front (chest) | $22 |
 | T-shirt, full front | $25 |
 | Long sleeve | $28 |
+| Sweatshirt | $30 |
 | Hoodie | $35 |
 | Back print add-on | +$5 |
-| Sleeve print add-on | +$2 |
+| Sleeve print add-on | +$2 per sleeve |
 
 Prices are written in two places that must stay in sync: the cards and print-location list in `app/pricing/page.tsx`, and the `BASE`, `BACK` and `SLEEVE` constants in `components/PriceCalculator.tsx`.
 
