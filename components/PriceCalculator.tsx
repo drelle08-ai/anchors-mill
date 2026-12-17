@@ -2,11 +2,11 @@
 
 import { useState } from 'react'
 
-const BASE = { quarter: 20, full: 25, long: 28, hoodie: 35 }
+const BASE = { quarter: 22, full: 25, long: 28, sweatshirt: 30, hoodie: 35 }
 const BACK = 5
 const SLEEVE = 2
 
-type Garment = 'tshirt' | 'long' | 'hoodie'
+type Garment = 'tshirt' | 'long' | 'sweatshirt' | 'hoodie'
 type Front = 'quarter' | 'full'
 
 const money = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
@@ -18,7 +18,8 @@ export function PriceCalculator() {
   const [sleeve, setSleeve] = useState(false)
   const [qty, setQty] = useState(24)
 
-  const base = garment === 'tshirt' ? BASE[front] : garment === 'long' ? BASE.long : BASE.hoodie
+  const base =
+    garment === 'tshirt' ? BASE[front] : garment === 'long' ? BASE.long : garment === 'sweatshirt' ? BASE.sweatshirt : BASE.hoodie
   const perPiece = base + (back ? BACK : 0) + (sleeve ? SLEEVE : 0)
   const quantity = Math.max(1, Math.floor(qty) || 1)
   const total = perPiece * quantity
@@ -33,9 +34,10 @@ export function PriceCalculator() {
       <div className="lg:col-span-7 space-y-8">
         <fieldset>
           <legend className="text-xs font-semibold uppercase tracking-[0.2em] mb-3">Garment</legend>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button type="button" className={option(garment === 'tshirt')} onClick={() => setGarment('tshirt')}>T-shirt</button>
             <button type="button" className={option(garment === 'long')} onClick={() => setGarment('long')}>Long sleeve</button>
+            <button type="button" className={option(garment === 'sweatshirt')} onClick={() => setGarment('sweatshirt')}>Sweatshirt</button>
             <button type="button" className={option(garment === 'hoodie')} onClick={() => setGarment('hoodie')}>Hoodie</button>
           </div>
         </fieldset>
@@ -44,7 +46,7 @@ export function PriceCalculator() {
           <fieldset>
             <legend className="text-xs font-semibold uppercase tracking-[0.2em] mb-3">Front print</legend>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" className={option(front === 'quarter')} onClick={() => setFront('quarter')}>Quarter front · $20</button>
+              <button type="button" className={option(front === 'quarter')} onClick={() => setFront('quarter')}>Quarter front · $22</button>
               <button type="button" className={option(front === 'full')} onClick={() => setFront('full')}>Full front · $25</button>
             </div>
           </fieldset>
@@ -54,7 +56,7 @@ export function PriceCalculator() {
           <legend className="text-xs font-semibold uppercase tracking-[0.2em] mb-3">Add-ons</legend>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" aria-pressed={back} className={option(back)} onClick={() => setBack(!back)}>Back print +$5</button>
-            <button type="button" aria-pressed={sleeve} className={option(sleeve)} onClick={() => setSleeve(!sleeve)}>Sleeve print +$2</button>
+            <button type="button" aria-pressed={sleeve} className={option(sleeve)} onClick={() => setSleeve(!sleeve)}>Sleeve print +$2 per sleeve</button>
           </div>
         </fieldset>
 
@@ -77,7 +79,7 @@ export function PriceCalculator() {
           <p className="mt-2 text-6xl font-bold text-[#BE185D]">{money(perPiece)}</p>
           <p className="mt-8 text-xs font-semibold uppercase tracking-[0.2em] text-white/70">Total for {quantity}</p>
           <p className="mt-2 text-4xl font-bold">{money(total)}</p>
-          <p className="mt-6 text-sm text-white/70">Example: 24 T-shirts with a quarter front = $20 each, $480 total.</p>
+          <p className="mt-6 text-sm text-white/70">Example: 24 T-shirts with a quarter front = $22 each, $528 total.</p>
         </div>
         <div className="space-y-4">
           <p className="text-xs text-white/60">An estimate to help you plan. Your final price is on your quote.</p>

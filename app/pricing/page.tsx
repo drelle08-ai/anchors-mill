@@ -4,7 +4,7 @@ import { PriceCalculator } from '@/components/PriceCalculator'
 
 export const metadata = {
   title: "Pricing - Anchor's Mill",
-  description: 'Custom shirts for your event, priced per piece. Front prints from $20, with back and sleeve add-ons.',
+  description: 'Custom shirts for your event, priced per piece. Front prints from $22, with back and sleeve add-ons.',
 }
 
 const ROSE = '#BE185D'
@@ -14,21 +14,22 @@ const CARDS = [
   {
     title: 'T-shirts',
     label: 'Custom design',
-    price: 'from $20',
+    price: 'from $22',
     unit: 'per shirt',
     lines: [
-      { label: 'Quarter front (chest)', value: '$20' },
+      { label: 'Quarter front (chest)', value: '$22' },
       { label: 'Full front', value: '$25' },
     ],
     highlight: true,
   },
   { title: 'Long sleeves', label: null, price: '$28', unit: 'per shirt', lines: [] as { label: string; value: string }[], highlight: false },
+  { title: 'Sweatshirts', label: null, price: '$30', unit: 'per sweatshirt', lines: [] as { label: string; value: string }[], highlight: false },
   { title: 'Hoodies', label: null, price: '$35', unit: 'per hoodie', lines: [] as { label: string; value: string }[], highlight: false },
 ]
 
 const ADDONS = [
   { label: 'Back print', value: '+$5' },
-  { label: 'Sleeve print', value: '+$2' },
+  { label: 'Sleeve print', value: '+$2 per sleeve' },
 ]
 
 export default function PricingPage() {
@@ -51,7 +52,7 @@ export default function PricingPage() {
 
       {/* 2. Price cards */}
       <section className="px-6 lg:px-10 pb-24">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {CARDS.map((card) => (
             <div
               key={card.title}
@@ -123,10 +124,10 @@ export default function PricingPage() {
             </div>
             <ol className="lg:col-span-5 space-y-6">
               {[
-                { n: 1, t: 'Quarter front', d: 'Small print on the chest', p: '$20' },
+                { n: 1, t: 'Quarter front', d: 'Small print on the chest', p: '$22' },
                 { n: 2, t: 'Full front', d: 'Large print across the chest', p: '$25' },
                 { n: 3, t: 'Back', d: 'Names, dates or a big design', p: '+$5' },
-                { n: 4, t: 'Sleeve', d: 'A small mark on the sleeve', p: '+$2' },
+                { n: 4, t: 'Sleeve', d: 'A small mark on the sleeve', p: '+$2 per sleeve' },
               ].map((item) => (
                 <li key={item.n} className="flex gap-5 items-start border-b border-[#161214]/10 pb-6">
                   <span className="flex-none w-8 h-8 rounded-full text-white text-sm font-bold flex items-center justify-center" style={{ background: ROSE }}>
