@@ -20,6 +20,12 @@ export const SHOP_DESIGNS: { slug: string; name: string; image: string; price: n
     image: '/products/faith-black.jpg',
     price: 2500,
   },
+  {
+    slug: 'love-1-corinthians-13-13',
+    name: 'Love (1 Corinthians 13:13)',
+    image: '/products/love-1-corinthians-13-13-royal-blue.webp',
+    price: 2500,
+  },
 ]
 
 /** Sizes sold in the Shop (the adult chart). */
