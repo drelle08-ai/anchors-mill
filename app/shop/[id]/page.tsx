@@ -63,7 +63,7 @@ export default async function ProductPage({ params }: { params: { id: string } }
   )
 }
 
-/** Garment and color picker: each in-stock blank is a link to its own page. */
+/** Color picker: the other colors of this design on the same garment (T-shirts, hoodies, ...), each linking to its own page. */
 function BlankChoice({ current, options }: { current: ShopItem; options: ShopItem[] }) {
   return (
     <div className="mt-8">
@@ -71,7 +71,7 @@ function BlankChoice({ current, options }: { current: ShopItem; options: ShopIte
         Garment &amp; color: <span className="normal-case tracking-normal text-sm font-normal">{blankTitle(current.brand, current.color)}</span>
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        {options.filter((b) => b.designSlug === current.designSlug).map((b) => (
+        {options.filter((b) => b.designSlug === current.designSlug && b.garment.toLowerCase() === current.garment.toLowerCase()).map((b) => (
           <Link
             key={b.id}
             href={`/shop/${b.id}`}
