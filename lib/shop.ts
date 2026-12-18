@@ -20,6 +20,12 @@ export const SHOP_DESIGNS: { slug: string; name: string; image: string; price: n
     image: '/products/faith-black.jpg',
     price: 2500,
   },
+  {
+    slug: 'strength-isaiah-40-31',
+    name: 'Strength (Isaiah 40:31)',
+    image: '/products/strength-isaiah-40-31-royal-blue.jpg',
+    price: 2500,
+  },
 ]
 
 /** Sizes sold in the Shop (the adult chart). */
