@@ -74,4 +74,5 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'strength-isaiah-40-31--t-shirt-shaka-wear-super-max-green': '/products/blanks/strength-isaiah-40-31--t-shirt-shaka-wear-super-max-green.jpg',
   'strength-isaiah-40-31--t-shirt-shaka-wear-super-max-charcoal': '/products/blanks/strength-isaiah-40-31--t-shirt-shaka-wear-super-max-charcoal.jpg',
   'strength-isaiah-40-31--t-shirt-shaka-wear-super-max-white': '/products/blanks/strength-isaiah-40-31--t-shirt-shaka-wear-super-max-white.jpg',
+  'strength-isaiah-40-31--t-shirt-bella-canvas-black': '/products/blanks/strength-isaiah-40-31--t-shirt-bella-canvas-black.jpg',
 }
