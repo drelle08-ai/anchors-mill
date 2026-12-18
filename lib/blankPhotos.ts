@@ -70,4 +70,8 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'faith--t-shirt-shaka-wear-super-max-purple': '/products/blanks/faith--t-shirt-shaka-wear-super-max-purple.png',
   'faith--t-shirt-shaka-wear-super-max-royal': '/products/blanks/faith--t-shirt-shaka-wear-super-max-royal.png',
   'faith--t-shirt-shaka-wear-super-max-white': '/products/blanks/faith--t-shirt-shaka-wear-super-max-white.png',
+  'strength-isaiah-40-31--t-shirt-shaka-wear-super-max-royal': '/products/blanks/strength-isaiah-40-31--t-shirt-shaka-wear-super-max-royal.jpg',
+  'strength-isaiah-40-31--t-shirt-shaka-wear-super-max-green': '/products/blanks/strength-isaiah-40-31--t-shirt-shaka-wear-super-max-green.jpg',
+  'strength-isaiah-40-31--t-shirt-shaka-wear-super-max-charcoal': '/products/blanks/strength-isaiah-40-31--t-shirt-shaka-wear-super-max-charcoal.jpg',
+  'strength-isaiah-40-31--t-shirt-shaka-wear-super-max-white': '/products/blanks/strength-isaiah-40-31--t-shirt-shaka-wear-super-max-white.jpg',
 }
