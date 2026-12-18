@@ -74,4 +74,5 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'love-1-corinthians-13-13--t-shirt-shaka-wear-super-max-green': '/products/blanks/love-1-corinthians-13-13--t-shirt-shaka-wear-super-max-green.jpg',
   'love-1-corinthians-13-13--t-shirt-shaka-wear-super-max-charcoal': '/products/blanks/love-1-corinthians-13-13--t-shirt-shaka-wear-super-max-charcoal.jpg',
   'love-1-corinthians-13-13--t-shirt-shaka-wear-super-max-white': '/products/blanks/love-1-corinthians-13-13--t-shirt-shaka-wear-super-max-white.jpg',
+  'love-1-corinthians-13-13--t-shirt-bella-canvas-black': '/products/blanks/love-1-corinthians-13-13--t-shirt-bella-canvas-black.jpg',
 }
