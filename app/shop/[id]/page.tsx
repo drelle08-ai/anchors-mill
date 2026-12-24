@@ -7,6 +7,7 @@ import { ProductGallery } from '@/components/ProductGallery'
 import { getShopItem, getShopItems, type ShopItem } from '@/lib/blankShop'
 import { SHIPPING_FLAT_RATE, formatPrice, type Product } from '@/lib/products'
 import { blankTitle } from '@/lib/shop'
+import { blankDescription } from '@/lib/blankDescriptions'
 
 // Stock changes with every sale, so this page is built on each visit.
 export const dynamic = 'force-dynamic'
@@ -49,6 +50,9 @@ export default async function ProductPage({ params }: { params: { id: string } }
 
             <div>
               <h1 className="text-3xl md:text-4xl leading-tight">{item.designName}</h1>
+              {blankDescription(item.garment, item.brand) && (
+                <p className="mt-4 text-charcoal/80 leading-relaxed">{blankDescription(item.garment, item.brand)}</p>
+              )}
               <AddToCart product={product} stock={stock} salePrice={item.salePrice}>
                 <BlankChoice current={item} options={others} />
               </AddToCart>
