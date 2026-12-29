@@ -35,6 +35,17 @@ export type ShopGroup = {
   soldOut: boolean
 }
 
+/** Color a card opens on, per garment (lowercase), when it is in stock. Other garments open on their first in-stock color. */
+const PREFERRED_COLOR: Record<string, string> = {
+  'long sleeve': 'heather gray',
+}
+
+function defaultColorIndex(garment: string, colors: ShopColor[]): number {
+  const preferred = PREFERRED_COLOR[garment.toLowerCase()]
+  const preferredIndex = preferred ? colors.findIndex((c) => !c.soldOut && c.name.toLowerCase() === preferred) : -1
+  return preferredIndex >= 0 ? preferredIndex : Math.max(0, colors.findIndex((c) => !c.soldOut))
+}
+
 export function groupShopItems(items: ShopItem[]): ShopGroup[] {
   const byKey = new Map<string, ShopItem[]>()
   for (const item of items) {
@@ -72,7 +83,7 @@ export function groupShopItems(items: ShopItem[]): ShopGroup[] {
       designName: group[0].designName,
       garment: group[0].garment,
       colors,
-      defaultIndex: Math.max(0, colors.findIndex((c) => !c.soldOut)),
+      defaultIndex: defaultColorIndex(group[0].garment, colors),
       fromRegular,
       fromCurrent,
       soldOut: inStock.length === 0,
