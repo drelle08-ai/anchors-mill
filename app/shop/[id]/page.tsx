@@ -3,10 +3,9 @@ import Link from 'next/link'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { AddToCart } from '@/components/AddToCart'
-import { ProductGallery } from '@/components/ProductGallery'
 import { getShopItem, getShopItems, type ShopItem } from '@/lib/blankShop'
 import { SHIPPING_FLAT_RATE, formatPrice, type Product } from '@/lib/products'
-import { blankTitle } from '@/lib/shop'
+import { SHOP_DESIGNS, blankTitle } from '@/lib/shop'
 import { blankDescription } from '@/lib/blankDescriptions'
 
 // Stock changes with every sale, so this page is built on each visit.
@@ -25,6 +24,10 @@ export default async function ProductPage({ params }: { params: { id: string } }
   if (!item) notFound()
   const others = await getShopItems(true)
 
+  // The design itself (logo), shown once above the colors.
+  const design = SHOP_DESIGNS.find((d) => d.slug === item.designSlug)
+  const logo = design?.image ?? item.image
+
   // AddToCart works from a Product; this is the design on this blank.
   const product: Product = {
     id: item.id,
@@ -33,7 +36,8 @@ export default async function ProductPage({ params }: { params: { id: string } }
     price: item.price,
     sizes: 'adult',
   }
-  const stock = item.stock
+
+  const description = blankDescription(item.garment, item.brand)
 
   return (
     <main className="min-h-screen bg-white">
@@ -46,17 +50,17 @@ export default async function ProductPage({ params }: { params: { id: string } }
           </Link>
 
           <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-16">
-            <ProductGallery images={[item.image]} alt={item.designName} badge={null} />
+            <div className="bg-mist flex items-center justify-center p-10 md:sticky md:top-24 self-start aspect-square">
+              <img src={logo} alt={item.designName} className="max-w-full max-h-full object-contain" />
+            </div>
 
             <div>
               <h1 className="text-3xl md:text-4xl leading-tight">{item.designName}</h1>
-              {blankDescription(item.garment, item.brand) && (
-                <p className="mt-4 text-charcoal/80 leading-relaxed">{blankDescription(item.garment, item.brand)}</p>
-              )}
-              <AddToCart product={product} stock={stock} salePrice={item.salePrice}>
-                <BlankChoice current={item} options={others} />
+              <AddToCart product={product} stock={item.stock} salePrice={item.salePrice}>
+                <ColorChoice current={item} options={others} />
               </AddToCart>
-              <p className="text-sm text-charcoal/60">{formatPrice(SHIPPING_FLAT_RATE)} flat-rate shipping within the US.</p>
+              {description && <p className="mt-8 text-charcoal/80 leading-relaxed">{description}</p>}
+              <p className="mt-4 text-sm text-charcoal/60">{formatPrice(SHIPPING_FLAT_RATE)} flat-rate shipping within the US.</p>
             </div>
           </div>
         </div>
@@ -67,25 +71,61 @@ export default async function ProductPage({ params }: { params: { id: string } }
   )
 }
 
-/** Color picker: the other colors of this design on the same garment (T-shirts, hoodies, ...), each linking to its own page. */
-function BlankChoice({ current, options }: { current: ShopItem; options: ShopItem[] }) {
+/**
+ * Colors of this design on this garment: one mockup per color, then the brands that come in it.
+ * Each brand links to its own page. The current brand's photo is used when it has that color.
+ */
+function ColorChoice({ current, options }: { current: ShopItem; options: ShopItem[] }) {
+  const sameGarment = options.filter(
+    (o) => o.designSlug === current.designSlug && o.garment.toLowerCase() === current.garment.toLowerCase(),
+  )
+
+  const byColor = new Map<string, ShopItem[]>()
+  for (const o of sameGarment) {
+    const k = o.color.toLowerCase()
+    byColor.set(k, [...(byColor.get(k) ?? []), o])
+  }
+
   return (
     <div className="mt-8">
-      <p className={`${label} text-charcoal`}>
-        Garment &amp; color: <span className="normal-case tracking-normal text-sm font-normal">{blankTitle(current.brand, current.color)}</span>
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {options.filter((b) => b.designSlug === current.designSlug && b.garment.toLowerCase() === current.garment.toLowerCase()).map((b) => (
-          <Link
-            key={b.id}
-            href={`/shop/${b.id}`}
-            aria-current={b.id === current.id ? 'true' : undefined}
-            className={`border px-3 py-2 text-sm transition-colors ${b.id === current.id ? 'border-charcoal bg-charcoal text-white' : 'border-charcoal/30 text-charcoal hover:border-charcoal'}`}
-          >
-            {blankTitle(b.brand, b.color)}
-          </Link>
-        ))}
-      </div>
+      <p className={`${label} text-charcoal`}>Color</p>
+      <ul className="mt-4 space-y-5">
+        {[...byColor.values()].map((items) => {
+          const shown = items.find((i) => i.brand.toLowerCase() === current.brand.toLowerCase()) ?? items[0]
+          const selected = items.some((i) => i.id === current.id)
+          return (
+            <li key={shown.color.toLowerCase()} className="flex gap-4 items-start">
+              <Link
+                href={`/shop/${shown.id}`}
+                aria-label={`${shown.color} mockup`}
+                className={`w-24 shrink-0 aspect-[4/5] overflow-hidden bg-mist border-2 ${selected ? 'border-charcoal' : 'border-transparent hover:border-charcoal/30'}`}
+              >
+                <img src={shown.image} alt="" className="w-full h-full object-cover" />
+              </Link>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-charcoal">{shown.color}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {items.map((b) => {
+                    const isCurrent = b.id === current.id
+                    const soldOut = b.total === 0
+                    return (
+                      <Link
+                        key={b.id}
+                        href={`/shop/${b.id}`}
+                        aria-current={isCurrent ? 'true' : undefined}
+                        className={`border px-3 py-1.5 text-sm transition-colors ${isCurrent ? 'border-charcoal bg-charcoal text-white' : 'border-charcoal/30 text-charcoal hover:border-charcoal'} ${soldOut ? 'opacity-50' : ''}`}
+                      >
+                        {b.brand}
+                        {soldOut && <span className="ml-1 text-xs">(sold out)</span>}
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }
