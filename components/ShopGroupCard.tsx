@@ -7,8 +7,8 @@ import { blankTitle } from '@/lib/shop'
 import { formatPrice } from '@/lib/products'
 
 /**
- * One card per design, garment and brand. Hovering a swatch (or tapping it on a phone) shows
- * that color's photo; tapping the photo or name opens the color that is showing.
+ * One card per design and garment. Hovering a swatch (or tapping it on a phone) shows that
+ * color's photo and brand; tapping the photo or name opens the color that is showing.
  */
 export function ShopGroupCard({ group }: { group: ShopGroup }) {
   const [active, setActive] = useState(group.defaultIndex)
@@ -23,7 +23,7 @@ export function ShopGroupCard({ group }: { group: ShopGroup }) {
         <div className="relative aspect-[4/5] overflow-hidden bg-mist">
           <img
             src={color.image}
-            alt={`${group.designName}, ${blankTitle(group.brand, color.name)}`}
+            alt={`${group.designName}, ${blankTitle(color.brand, color.name)}`}
             loading="lazy"
             className={`w-full h-full object-cover transition-all duration-500 group-hover:scale-105 ${dimmed ? 'opacity-40' : ''}`}
           />
@@ -34,7 +34,7 @@ export function ShopGroupCard({ group }: { group: ShopGroup }) {
           )}
         </div>
         <p className="mt-4 font-display text-lg leading-snug">{group.designName}</p>
-        <p className="text-sm text-charcoal/70">{blankTitle(group.brand, color.name)}</p>
+        <p className="text-sm text-charcoal/70">{blankTitle(color.brand, color.name)}</p>
       </Link>
 
       {group.colors.length > 1 && (

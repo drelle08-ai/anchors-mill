@@ -3,14 +3,16 @@ import { itemPrice, regularItemPrice } from '@/lib/shop'
 import { colorHex } from '@/lib/colorHex'
 
 /**
- * Shop items that differ only by color (and size) share one card. Pure helpers, safe to use
- * on the server and in client components.
+ * One card per design and garment: every color and brand of that design is a swatch on the card.
+ * Pure helpers, safe to use on the server and in client components.
  */
 
 export type ShopColor = {
   id: string
   /** Color name as stored on the blank, e.g. "Black". */
   name: string
+  /** Brand of the blank this swatch's photo and link belong to. */
+  brand: string
   hex: string
   image: string
   href: string
@@ -22,8 +24,7 @@ export type ShopGroup = {
   key: string
   designName: string
   garment: string
-  brand: string
-  /** In-stock colors first, then sold-out colors. */
+  /** In-stock colors first, then sold-out colors. One swatch per color. */
   colors: ShopColor[]
   /** Index of the color shown first: the first in-stock color. */
   defaultIndex: number
@@ -37,15 +38,23 @@ export type ShopGroup = {
 export function groupShopItems(items: ShopItem[]): ShopGroup[] {
   const byKey = new Map<string, ShopItem[]>()
   for (const item of items) {
-    const key = [item.designSlug, item.garment.toLowerCase(), item.brand.toLowerCase()].join('|')
+    const key = [item.designSlug, item.garment.toLowerCase()].join('|')
     byKey.set(key, [...(byKey.get(key) ?? []), item])
   }
 
   return [...byKey.entries()].map(([key, group]) => {
-    const colors: ShopColor[] = group
+    // One swatch per color: when several brands come in a color, use an in-stock one.
+    const byColor = new Map<string, ShopItem>()
+    for (const item of group) {
+      const k = item.color.toLowerCase()
+      const current = byColor.get(k)
+      if (!current || (current.total === 0 && item.total > 0)) byColor.set(k, item)
+    }
+    const colors: ShopColor[] = [...byColor.values()]
       .map((item) => ({
         id: item.id,
         name: item.color,
+        brand: item.brand,
         hex: colorHex(item.color),
         image: item.image,
         href: `/shop/${item.id}`,
@@ -62,7 +71,6 @@ export function groupShopItems(items: ShopItem[]): ShopGroup[] {
       key,
       designName: group[0].designName,
       garment: group[0].garment,
-      brand: group[0].brand,
       colors,
       defaultIndex: Math.max(0, colors.findIndex((c) => !c.soldOut)),
       fromRegular,
