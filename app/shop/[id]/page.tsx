@@ -5,7 +5,7 @@ import { Footer } from '@/components/Footer'
 import { AddToCart } from '@/components/AddToCart'
 import { getShopItem, getShopItems, type ShopItem } from '@/lib/blankShop'
 import { SHIPPING_FLAT_RATE, formatPrice, type Product } from '@/lib/products'
-import { SHOP_DESIGNS, blankTitle } from '@/lib/shop'
+import { blankTitle } from '@/lib/shop'
 import { blankDescription } from '@/lib/blankDescriptions'
 
 // Stock changes with every sale, so this page is built on each visit.
@@ -24,9 +24,8 @@ export default async function ProductPage({ params }: { params: { id: string } }
   if (!item) notFound()
   const others = await getShopItems(true)
 
-  // The design itself (logo), shown once above the colors.
-  const design = SHOP_DESIGNS.find((d) => d.slug === item.designSlug)
-  const logo = design?.image ?? item.image
+  // The photo of this exact product (garment, brand and color), not the default design image.
+  const photo = item.image
 
   // AddToCart works from a Product; this is the design on this blank.
   const product: Product = {
@@ -51,7 +50,7 @@ export default async function ProductPage({ params }: { params: { id: string } }
 
           <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-16">
             <div className="bg-mist flex items-center justify-center p-10 md:sticky md:top-24 self-start aspect-square">
-              <img src={logo} alt={item.designName} className="max-w-full max-h-full object-contain" />
+              <img src={photo} alt={item.designName} className="max-w-full max-h-full object-contain" />
             </div>
 
             <div>
