@@ -44,7 +44,7 @@ export async function POST(request: Request) {
 }
 
 /**
- * Fulfillment: subtract the sold units from Shop stock (once per order, even if
+ * Fulfillment: take the sold units out of blank stock (once per order, even if
  * Stripe retries), then record the order in the Vercel logs. The full order
  * (items, sizes, names, shipping address) is in the Stripe Dashboard under Payments.
  */
@@ -72,14 +72,15 @@ async function subtractStock(session: Stripe.Checkout.Session) {
       await tx.processedOrder.create({ data: { sessionId: session.id } })
       for (const { productId, key, size, quantity } of entries) {
         const row = await tx.blankStock.findFirst({ where: { key }, select: { garment: true, brand: true, color: true } })
-        const updated = await tx.stockLevel.updateMany({
-          where: { productId, size, quantity: { gte: quantity } },
+        // The sold blank comes out of inventory (BlankStock) for this size.
+        const updated = await tx.blankStock.updateMany({
+          where: { key, size, quantity: { gte: quantity } },
           data: { quantity: { decrement: quantity } },
         })
         if (updated.count === 0) {
-          // Two shoppers bought the last printed pieces at the same time: stop at 0 and flag it.
-          await tx.stockLevel.updateMany({ where: { productId, size }, data: { quantity: 0 } })
-          console.warn(`OVERSOLD ${productId} ${size} on order ${session.id}: check printed stock before shipping.`)
+          // Two shoppers bought the last pieces at the same time: stop at 0 and flag it.
+          await tx.blankStock.updateMany({ where: { key, size }, data: { quantity: 0 } })
+          console.warn(`OVERSOLD ${key} ${size} on order ${session.id}: check blank stock before shipping.`)
         }
         await tx.blankMovement.create({
           data: {
