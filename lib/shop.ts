@@ -37,6 +37,17 @@ export const SHOP_DESIGNS: { slug: string; name: string; image: string; price: n
 /** Sizes sold in the Shop (the adult chart). */
 export const SHOP_SIZES = SIZES.adult
 
+/**
+ * Regular Shop price by garment, in cents. Used for every blank unless a price is set for that
+ * blank in the admin. Keys are garment names lowercased.
+ */
+export const GARMENT_PRICE: Record<string, number> = {
+  't-shirt': 2500,
+  'long sleeve': 3000,
+  sweatshirt: 3500,
+  hoodie: 4500,
+}
+
 export function designBySlug(slug: string) {
   return SHOP_DESIGNS.find((d) => d.slug === slug)
 }

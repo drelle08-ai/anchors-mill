@@ -1,6 +1,6 @@
 import 'server-only'
 import { prisma } from '@/lib/db'
-import { SHOP_DESIGNS, SHOP_SIZES, shopItemId } from '@/lib/shop'
+import { GARMENT_PRICE, SHOP_DESIGNS, SHOP_SIZES, shopItemId } from '@/lib/shop'
 import { BLANK_PHOTOS } from '@/lib/blankPhotos'
 
 /** One Shop item: a design printed on one blank garment (garment + brand + color). */
@@ -63,7 +63,7 @@ export async function getShopItems(includeSoldOut = false): Promise<ShopItem[]> 
         designSlug: design.slug,
         designName: design.name,
         image: BLANK_PHOTOS[id] ?? design.image,
-        price: priceByKey.get(key) ?? design.price,
+        price: priceByKey.get(key) ?? GARMENT_PRICE[blank.garment.toLowerCase()] ?? design.price,
         key,
         garment: blank.garment,
         brand: blank.brand,
