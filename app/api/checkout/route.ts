@@ -96,7 +96,7 @@ export async function POST(request: Request) {
       phone_number_collection: { enabled: true },
       // Lets shoppers enter a promotion code (coupon) created in the Stripe Dashboard.
       allow_promotion_codes: true,
-      // What to subtract from printed stock once paid: "itemId@@blankKey@@size@@qty" per item + size.
+      // What to take out of blank stock once paid: "itemId@@blankKey@@size@@qty" per item + size.
       metadata: Object.fromEntries([...requested].map(([key, qty], i) => [`stock_${i}`, `${key}@@${qty}`])),
       success_url: `${origin}/shop/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/cart`,

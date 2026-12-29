@@ -23,55 +23,55 @@ export type ShopItem = {
 }
 
 /**
- * Every Shop item with printed pieces for sale, in a stable order.
+ * Every Shop item in a stable order. Each blank in inventory is available with every design;
+ * its stock per size is the blank's count (BlankStock), and a paid order takes it out of there.
  * Items with no pieces on hand are left out unless includeSoldOut is set (the shop listing
  * shows them dimmed). Checkout and the cart always use the default, in-stock only.
  */
 export async function getShopItems(includeSoldOut = false): Promise<ShopItem[]> {
-  const names = await prisma.blankStock.findMany({ distinct: ['key'], select: { key: true, garment: true, brand: true, color: true } })
+  const rows = await prisma.blankStock.findMany({ select: { key: true, garment: true, brand: true, color: true, size: true, quantity: true } })
 
-  // Every possible item id (design x blank) and what it stands for.
-  const candidates = new Map<string, { design: (typeof SHOP_DESIGNS)[number]; name: (typeof names)[number] }>()
-  for (const design of SHOP_DESIGNS) {
-    for (const name of names) candidates.set(shopItemId(design.slug, name.key), { design, name })
+  // One entry per blank (key): its names, and units on hand per size.
+  const blanks = new Map<string, { garment: string; brand: string; color: string; stock: Record<string, number>; total: number }>()
+  for (const row of rows) {
+    if (!SHOP_SIZES.includes(row.size)) continue
+    const blank = blanks.get(row.key) ?? { garment: row.garment, brand: row.brand, color: row.color, stock: {}, total: 0 }
+    blank.stock[row.size] = row.quantity
+    blank.total += row.quantity
+    blanks.set(row.key, blank)
   }
-  if (candidates.size === 0) return []
+  if (blanks.size === 0) return []
 
-  const [printed, listings, blankPrices] = await Promise.all([
-    prisma.stockLevel.findMany({
-      where: { productId: { in: [...candidates.keys()] }, ...(includeSoldOut ? {} : { quantity: { gt: 0 } }) },
-    }),
+  const [listings, blankPrices] = await Promise.all([
     prisma.shopListing.findMany({ where: { salePrice: { not: null } }, select: { productId: true, salePrice: true } }),
     prisma.blankPrice.findMany(),
   ])
   const priceByKey = new Map(blankPrices.map((b) => [b.key, b.priceCents]))
   const saleById = new Map(listings.map((l) => [l.productId, l.salePrice ?? undefined]))
 
-  const byId = new Map<string, ShopItem>()
-  for (const level of printed) {
-    const found = candidates.get(level.productId)
-    if (!found || !SHOP_SIZES.includes(level.size)) continue
-    const { design, name } = found
-    const entry = byId.get(level.productId) ?? {
-      id: level.productId,
-      designSlug: design.slug,
-      designName: design.name,
-      image: BLANK_PHOTOS[level.productId] ?? design.image,
-      price: priceByKey.get(name.key) ?? design.price,
-      key: name.key,
-      garment: name.garment,
-      brand: name.brand,
-      color: name.color,
-      stock: {},
-      total: 0,
-      salePrice: saleById.get(level.productId),
+  const items: ShopItem[] = []
+  for (const design of SHOP_DESIGNS) {
+    for (const [key, blank] of blanks) {
+      if (!includeSoldOut && blank.total === 0) continue
+      const id = shopItemId(design.slug, key)
+      items.push({
+        id,
+        designSlug: design.slug,
+        designName: design.name,
+        image: BLANK_PHOTOS[id] ?? design.image,
+        price: priceByKey.get(key) ?? design.price,
+        key,
+        garment: blank.garment,
+        brand: blank.brand,
+        color: blank.color,
+        stock: blank.stock,
+        total: blank.total,
+        salePrice: saleById.get(id),
+      })
     }
-    entry.stock[level.size] = level.quantity
-    entry.total += level.quantity
-    byId.set(level.productId, entry)
   }
 
-  return [...byId.values()].sort(
+  return items.sort(
     (a, b) => a.designName.localeCompare(b.designName) || a.garment.localeCompare(b.garment) || a.brand.localeCompare(b.brand) || a.color.localeCompare(b.color),
   )
 }
