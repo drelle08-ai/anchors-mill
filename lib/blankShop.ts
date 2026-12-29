@@ -22,6 +22,9 @@ export type ShopItem = {
   salePrice?: number
 }
 
+/** The only sweatshirt blanks sold in the Shop (blank key = garment|brand|color, lowercased). */
+const SWEATSHIRT_LISTED = new Set(['sweatshirt|gildan|sand', 'sweatshirt|gildan|white'])
+
 /**
  * Every Shop item in a stable order. Each blank in inventory is available with every design;
  * its stock per size is the blank's count (BlankStock), and a paid order takes it out of there.
@@ -35,6 +38,7 @@ export async function getShopItems(includeSoldOut = false): Promise<ShopItem[]> 
   const blanks = new Map<string, { garment: string; brand: string; color: string; stock: Record<string, number>; total: number }>()
   for (const row of rows) {
     if (!SHOP_SIZES.includes(row.size)) continue
+    if (row.garment.toLowerCase() === 'sweatshirt' && !SWEATSHIRT_LISTED.has(row.key)) continue
     const blank = blanks.get(row.key) ?? { garment: row.garment, brand: row.brand, color: row.color, stock: {}, total: 0 }
     blank.stock[row.size] = row.quantity
     blank.total += row.quantity
