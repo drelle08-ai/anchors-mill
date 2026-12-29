@@ -93,7 +93,6 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'jesus-over-everything--t-shirt-shaka-wear-super-max-white': '/products/blanks/jesus-over-everything--t-shirt-shaka-wear-super-max-white.jpeg',
   'jesus-over-everything--long-sleeve-port-company-black': '/products/blanks/jesus-over-everything--long-sleeve-port-company-black.jpeg',
   'jesus-over-everything--long-sleeve-shaka-wear-active-black': '/products/blanks/jesus-over-everything--long-sleeve-shaka-wear-active-black.jpeg',
-  'jesus-over-everything--long-sleeve-shaka-wear-active-off-black': '/products/blanks/jesus-over-everything--long-sleeve-shaka-wear-active-off-black.jpeg',
   'jesus-over-everything--long-sleeve-shaka-wear-active-heather-gray': '/products/blanks/jesus-over-everything--long-sleeve-shaka-wear-active-heather-gray.jpeg',
   'jesus-over-everything--long-sleeve-shaka-wear-super-max-charcoal': '/products/blanks/jesus-over-everything--long-sleeve-shaka-wear-super-max-charcoal.jpeg',
   'jesus-over-everything--long-sleeve-shaka-wear-super-max-heather-gray': '/products/blanks/jesus-over-everything--long-sleeve-shaka-wear-super-max-heather-gray.jpeg',
