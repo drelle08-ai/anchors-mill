@@ -3,7 +3,6 @@
  * specific names come first). Unknown names get a neutral grey so the page still works.
  */
 const SWATCHES: [keyword: string, hex: string][] = [
-  ['off black', '#262626'],
   ['heather gray', '#B7BAC0'],
   ['heather grey', '#B7BAC0'],
   ['heather oatmeal', '#D6C9AE'],
