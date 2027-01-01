@@ -6,6 +6,7 @@ import { findClientPage, hasClientAccess, isExpired } from '@/lib/clientPages'
 import { SHIPPING_FLAT_RATE, formatPrice, sizeUpcharge } from '@/lib/products'
 import { SHOP_SIZES } from '@/lib/shop'
 import { buyAction, sendMessageAction, unlockAction } from './actions'
+import { ClientPhoto } from '@/components/ClientPhoto'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -101,7 +102,7 @@ export default async function ClientPage({
           <article key={item.id} className="bg-white border border-charcoal/15 p-5 space-y-4">
             <div className="grid grid-cols-2 gap-2">
               {item.images.map((img, i) => (
-                <img
+                <ClientPhoto
                   key={img.id}
                   src={`/api/client/file/image/${img.id}`}
                   alt={`${item.name}${item.color ? `, ${item.color}` : ''}${i > 0 ? `, view ${i + 1}` : ''}`}
