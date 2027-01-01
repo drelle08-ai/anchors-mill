@@ -130,3 +130,14 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'jesus-over-everything--hoodie-shaka-wear-fleece-charcoal': '/products/blanks/jesus-over-everything--hoodie-shaka-wear-fleece-charcoal.jpeg',
   'jesus-over-everything--hoodie-shaka-wear-fleece-heather-gray': '/products/blanks/jesus-over-everything--hoodie-shaka-wear-fleece-heather-gray.jpeg',
 }
+
+/**
+ * Model photos for a Shop item, shown under its flat photo on the product page.
+ * Key = Shop item id, value = paths under public/ (in display order).
+ */
+export const MODEL_PHOTOS: Record<string, string[]> = {
+  'faith--t-shirt-bella-canvas-black': [
+    '/products/models/faith--t-shirt-bella-canvas-black-front.webp',
+    '/products/models/faith--t-shirt-bella-canvas-black-side.webp',
+  ],
+}

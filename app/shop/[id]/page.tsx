@@ -49,8 +49,17 @@ export default async function ProductPage({ params }: { params: { id: string } }
           </Link>
 
           <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-16">
-            <div className="bg-mist flex items-center justify-center p-10 md:sticky md:top-24 self-start aspect-square">
-              <img src={photo} alt={item.designName} className="max-w-full max-h-full object-contain" />
+            <div className="self-start space-y-6">
+              <div className="bg-mist flex items-center justify-center p-10 aspect-square">
+                <img src={photo} alt={item.designName} className="max-w-full max-h-full object-contain" />
+              </div>
+              {item.models.length > 0 && (
+                <div className="grid grid-cols-2 gap-4">
+                  {item.models.map((src, i) => (
+                    <img key={src} src={src} alt={`${item.designName}, model photo ${i + 1}`} className="w-full bg-mist object-cover" />
+                  ))}
+                </div>
+              )}
             </div>
 
             <div>
