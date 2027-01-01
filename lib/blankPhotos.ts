@@ -144,4 +144,20 @@ export const MODEL_PHOTOS: Record<string, string[]> = {
     '/products/models/faith--t-shirt-comfort-colors-gray-front.webp',
     '/products/models/faith--t-shirt-comfort-colors-gray-side.webp',
   ],
+  'faith--t-shirt-gildan-off-white': [
+    '/products/models/faith--t-shirt-white-front.webp',
+    '/products/models/faith--t-shirt-white-side.webp',
+  ],
+  'faith--t-shirt-shaka-wear-white': [
+    '/products/models/faith--t-shirt-white-front.webp',
+    '/products/models/faith--t-shirt-white-side.webp',
+  ],
+  'faith--t-shirt-shaka-wear-active-white': [
+    '/products/models/faith--t-shirt-white-front.webp',
+    '/products/models/faith--t-shirt-white-side.webp',
+  ],
+  'faith--t-shirt-shaka-wear-super-max-white': [
+    '/products/models/faith--t-shirt-white-front.webp',
+    '/products/models/faith--t-shirt-white-side.webp',
+  ],
 }
