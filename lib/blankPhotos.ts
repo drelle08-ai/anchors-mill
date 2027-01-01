@@ -144,6 +144,14 @@ export const MODEL_PHOTOS: Record<string, string[]> = {
     '/products/models/faith--t-shirt-comfort-colors-gray-front.webp',
     '/products/models/faith--t-shirt-comfort-colors-gray-side.webp',
   ],
+  'faith--t-shirt-shaka-wear-active-charcoal': [
+    '/products/models/faith--t-shirt-charcoal-front.webp',
+    '/products/models/faith--t-shirt-charcoal-side.webp',
+  ],
+  'faith--t-shirt-shaka-wear-super-max-charcoal': [
+    '/products/models/faith--t-shirt-charcoal-front.webp',
+    '/products/models/faith--t-shirt-charcoal-side.webp',
+  ],
   'faith--t-shirt-shaka-wear-purple': [
     '/products/models/faith--t-shirt-purple-front.webp',
     '/products/models/faith--t-shirt-purple-side.webp',
