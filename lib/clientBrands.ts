@@ -13,6 +13,7 @@ const CATALOG: Record<string, string[]> = {
   tshirt: ['Bella Canvas', 'Comfort Colors', 'Gildan', 'Next Level Apparel', 'Shaka Wear Active', 'Shaka Wear Super Max'],
   longsleeve: ['Port & Company', 'Shaka Wear Active', 'Shaka Wear Super Max', 'Bella Canvas 3511', 'Gildan G240'],
   sweatshirt: ['Gildan'],
+  hoodie: ['Gildan', 'Port & Company', 'Shaka Wear Fleece'],
 }
 
 function catalogFor(garment: string): string[] {
