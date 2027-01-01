@@ -156,6 +156,18 @@ export const MODEL_PHOTOS: Record<string, string[]> = {
     '/products/models/faith--t-shirt-green-front.webp',
     '/products/models/faith--t-shirt-green-side.webp',
   ],
+  'faith--long-sleeve-shaka-wear-black': [
+    '/products/models/faith--long-sleeve-black-front.webp',
+    '/products/models/faith--long-sleeve-black-side.webp',
+  ],
+  'faith--long-sleeve-shaka-wear-active-black': [
+    '/products/models/faith--long-sleeve-black-front.webp',
+    '/products/models/faith--long-sleeve-black-side.webp',
+  ],
+  'faith--long-sleeve-port-company-black': [
+    '/products/models/faith--long-sleeve-black-front.webp',
+    '/products/models/faith--long-sleeve-black-side.webp',
+  ],
   'faith--long-sleeve-shaka-wear-active-heather-gray': [
     '/products/models/faith--long-sleeve-heather-gray-front.webp',
     '/products/models/faith--long-sleeve-heather-gray-side.webp',
