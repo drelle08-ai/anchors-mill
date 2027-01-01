@@ -2,11 +2,11 @@ import 'server-only'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 
-/** A client-page photo: a mockup ("item") or a picture sent in a message ("message"). */
+/** A client-page photo: a mockup photo ("image") or a picture sent in a message ("message"). */
 export async function loadClientFile(kind: string, id: string) {
-  if (kind === 'item') {
-    const item = await prisma.clientItem.findUnique({ where: { id }, include: { page: true } })
-    return item ? { page: item.page, bytes: item.imageData, type: item.imageType } : null
+  if (kind === 'image') {
+    const image = await prisma.clientItemImage.findUnique({ where: { id }, include: { item: { include: { page: true } } } })
+    return image ? { page: image.item.page, bytes: image.imageData, type: image.imageType } : null
   }
   if (kind === 'message') {
     const message = await prisma.clientMessage.findUnique({ where: { id }, include: { page: true } })

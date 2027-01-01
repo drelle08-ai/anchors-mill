@@ -9,6 +9,7 @@ import {
   addItemAction,
   changePasswordAction,
   deleteItemAction,
+  deleteImageAction,
   deletePageAction,
   emailClientAction,
   extendPageAction,
@@ -47,7 +48,10 @@ export default async function ClientPageAdmin({
       expiresAt: true,
       items: {
         orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-        select: { id: true, name: true, garment: true, brand: true, color: true, description: true, priceCents: true, imageType: true },
+        select: {
+          id: true, name: true, garment: true, brand: true, color: true, description: true, priceCents: true,
+          images: { orderBy: { sortOrder: 'asc' }, select: { id: true } },
+        },
       },
       messages: {
         orderBy: { createdAt: 'asc' },
@@ -87,7 +91,11 @@ export default async function ClientPageAdmin({
             <form key={item.id} action={updateItemAction} encType="multipart/form-data" className={`${box} grid gap-4 md:grid-cols-[180px_1fr]`}>
               <input type="hidden" name="pageId" value={page.id} />
               <input type="hidden" name="itemId" value={item.id} />
-              <img src={`/admin/clients/file/item/${item.id}`} alt={item.name} className="w-full aspect-square object-contain bg-mist" />
+              <div className="grid grid-cols-2 gap-2 content-start">
+                {item.images.map((img) => (
+                  <img key={img.id} src={`/admin/clients/file/image/${img.id}`} alt={item.name} className="w-full aspect-square object-contain bg-mist" />
+                ))}
+              </div>
               <div className="grid gap-3 md:grid-cols-2">
                 <label className="block md:col-span-2">
                   <span className={`block mb-1 ${label}`}>Name</span>
@@ -114,14 +122,25 @@ export default async function ClientPageAdmin({
                   <textarea name="description" rows={2} defaultValue={item.description ?? ''} className={field} />
                 </label>
                 <label className="block md:col-span-2">
-                  <span className={`block mb-1 ${label}`}>Replace the photo (optional; the client is emailed)</span>
-                  <input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" />
+                  <span className={`block mb-1 ${label}`}>Add photos (up to {5 - item.images.length} more; the client is emailed)</span>
+                  <input name="images" type="file" multiple accept="image/jpeg,image/png,image/webp" className="text-sm" />
                 </label>
                 <div className="md:col-span-2 flex flex-wrap items-center gap-3">
                   <button className={button}>Save mockup</button>
                 </div>
               </div>
             </form>
+          ))}
+          {page.items.map((item) => (
+            <div key={`photos-${item.id}`} className="flex flex-wrap gap-3 -mt-4">
+              {item.images.map((img) => (
+                <form key={img.id} action={deleteImageAction}>
+                  <input type="hidden" name="pageId" value={page.id} />
+                  <input type="hidden" name="imageId" value={img.id} />
+                  <button className="text-xs text-red-700 underline">Remove a photo of &ldquo;{item.name}&rdquo;</button>
+                </form>
+              ))}
+            </div>
           ))}
           {page.items.map((item) => (
             <form key={`delete-${item.id}`} action={deleteItemAction} className="text-right -mt-4">
@@ -159,8 +178,8 @@ export default async function ClientPageAdmin({
               <textarea name="description" rows={2} className={field} />
             </label>
             <label className="block md:col-span-2">
-              <span className={`block mb-1 ${label}`}>Mockup photo (JPG, PNG or WebP, under 4 MB)</span>
-              <input name="image" type="file" required accept="image/jpeg,image/png,image/webp" className="text-sm" />
+              <span className={`block mb-1 ${label}`}>Mockup photos (1 to 5; JPG, PNG or WebP, under 4 MB each)</span>
+              <input name="images" type="file" multiple required accept="image/jpeg,image/png,image/webp" className="text-sm" />
             </label>
             <div className="md:col-span-2"><button className={button}>Add mockup</button></div>
           </form>

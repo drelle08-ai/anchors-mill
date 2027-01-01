@@ -2,8 +2,8 @@
 const nextConfig = {
   reactStrictMode: true,
   experimental: {
-    // Client pages take photo uploads up to 4 MB; Next's server-action default is 1 MB.
-    serverActions: { bodySizeLimit: '6mb' },
+    // Client pages take up to 5 photos of 4 MB each per upload; Next's server-action default is 1 MB.
+    serverActions: { bodySizeLimit: '20mb' },
   },
 }
 

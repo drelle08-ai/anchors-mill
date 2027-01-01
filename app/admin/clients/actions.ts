@@ -8,6 +8,7 @@ import { CLIENT_LINK_DAYS, IMAGE_TYPES, MAX_UPLOAD_BYTES, expiryFromNow, hashPas
 import { sendEmail } from '@/lib/email'
 
 const LIVE_ORIGIN = 'https://www.anchorsmillclothing.com'
+const MAX_PHOTOS = 5
 
 function requireOwner() {
   if (!isAdmin()) redirect('/admin')
@@ -42,6 +43,17 @@ async function imageFrom(form: FormData, pageId: string) {
     back(pageId, 'error', 'Pictures must be JPG, PNG or WebP and under 4 MB.')
   }
   return { type: file.type, data: Buffer.from(await file.arrayBuffer()) }
+}
+
+/** Reads up to MAX_PHOTOS uploaded photos for a mockup. Redirects back when one isn't a usable image. */
+async function imagesFrom(form: FormData, pageId: string) {
+  const files = form.getAll('images').filter((f): f is File => f instanceof File && f.size > 0)
+  for (const file of files) {
+    if (!IMAGE_TYPES.includes(file.type) || file.size > MAX_UPLOAD_BYTES) {
+      back(pageId, 'error', 'Pictures must be JPG, PNG or WebP and under 4 MB each.')
+    }
+  }
+  return Promise.all(files.map(async (file) => ({ type: file.type, data: Buffer.from(await file.arrayBuffer()) })))
 }
 
 function originNow() {
@@ -145,8 +157,9 @@ export async function addItemAction(formData: FormData) {
   const priceCents = dollarsToCents(text(formData, 'price'))
 
   if (!name || !garment || priceCents === null) back(pageId, 'error', 'Add a name, a garment and a price.')
-  const image = await imageFrom(formData, pageId)
-  if (!image) back(pageId, 'error', 'Choose a mockup photo.')
+  const images = await imagesFrom(formData, pageId)
+  if (images.length === 0) back(pageId, 'error', 'Choose at least one photo.')
+  if (images.length > MAX_PHOTOS) back(pageId, 'error', `Up to ${MAX_PHOTOS} photos per mockup.`)
 
   const count = await prisma.clientItem.count({ where: { pageId } })
   await prisma.clientItem.create({
@@ -158,16 +171,17 @@ export async function addItemAction(formData: FormData) {
       color: color || null,
       description: description || null,
       priceCents,
-      imageType: image.type,
-      imageData: image.data,
       sortOrder: count,
+      images: {
+        create: images.map((img, i) => ({ imageType: img.type, imageData: img.data, sortOrder: i })),
+      },
     },
   })
   revalidatePath(`/admin/clients/${pageId}`)
   back(pageId, 'ok', 'Mockup added.')
 }
 
-/** Changes a mockup. If a new photo is chosen, the client is emailed. */
+/** Changes a mockup's details and adds photos (up to 5 in all). If photos are added, the client is emailed. */
 export async function updateItemAction(formData: FormData) {
   requireOwner()
   const pageId = text(formData, 'pageId')
@@ -180,7 +194,13 @@ export async function updateItemAction(formData: FormData) {
   const priceCents = dollarsToCents(text(formData, 'price'))
 
   if (!name || !garment || priceCents === null) back(pageId, 'error', 'Add a name, a garment and a price.')
-  const image = await imageFrom(formData, pageId)
+  const item = await prisma.clientItem.findFirst({ where: { id: itemId, pageId }, select: { id: true } })
+  if (!item) back(pageId, 'error', 'That mockup was not found.')
+  const images = await imagesFrom(formData, pageId)
+  const existing = await prisma.clientItemImage.count({ where: { itemId } })
+  if (existing + images.length > MAX_PHOTOS) {
+    back(pageId, 'error', `A mockup can have up to ${MAX_PHOTOS} photos. It has ${existing} now.`)
+  }
 
   await prisma.clientItem.update({
     where: { id: itemId },
@@ -191,19 +211,37 @@ export async function updateItemAction(formData: FormData) {
       color: color || null,
       description: description || null,
       priceCents,
-      ...(image ? { imageType: image.type, imageData: image.data } : {}),
     },
   })
+  if (images.length > 0) {
+    await prisma.clientItemImage.createMany({
+      data: images.map((img, i) => ({ itemId, imageType: img.type, imageData: img.data, sortOrder: existing + i })),
+    })
+  }
 
   let emailed = true
-  if (image) {
+  if (images.length > 0) {
     const page = await prisma.clientPage.findUnique({ where: { id: pageId }, select: { slug: true, clientName: true, clientEmail: true } })
     if (page) {
-      emailed = await tellClient(page, "Your Anchor's Mill mockups were updated", `We updated "${name}" on your page.`)
+      emailed = await tellClient(page, "Your Anchor's Mill mockups were updated", `We added photos to "${name}" on your page.`)
     }
   }
   revalidatePath(`/admin/clients/${pageId}`)
-  back(pageId, 'ok', `Mockup saved.${image ? emailNote(emailed) : ''}`)
+  back(pageId, 'ok', `Mockup saved.${images.length > 0 ? emailNote(emailed) : ''}`)
+}
+
+/** Removes one photo. A mockup keeps at least one photo. */
+export async function deleteImageAction(formData: FormData) {
+  requireOwner()
+  const pageId = text(formData, 'pageId')
+  const imageId = text(formData, 'imageId')
+  const image = await prisma.clientItemImage.findFirst({ where: { id: imageId, item: { pageId } }, select: { id: true, itemId: true } })
+  if (!image) back(pageId, 'error', 'That photo was not found.')
+  const count = await prisma.clientItemImage.count({ where: { itemId: image.itemId } })
+  if (count <= 1) back(pageId, 'error', 'A mockup needs at least one photo. Add another first, or remove the whole mockup.')
+  await prisma.clientItemImage.delete({ where: { id: image.id } })
+  revalidatePath(`/admin/clients/${pageId}`)
+  back(pageId, 'ok', 'Photo removed.')
 }
 
 export async function deleteItemAction(formData: FormData) {
