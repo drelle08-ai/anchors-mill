@@ -8,7 +8,7 @@ import { SHOP_SIZES } from '@/lib/shop'
 import { buyAction, sendMessageAction, unlockAction } from './actions'
 import { BrandPicker } from '@/components/BrandPicker'
 import { blankDescription } from '@/lib/blankDescriptions'
-import { ClientPhoto } from '@/components/ClientPhoto'
+import { ClientGallery } from '@/components/ClientPhoto'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -103,16 +103,13 @@ export default async function ClientPage({
         {items.length === 0 && <p className="text-charcoal/70">Your mockups will appear here soon.</p>}
         {items.map((item) => (
           <article key={item.id} className="bg-white border border-charcoal/15 p-5 space-y-4">
-            <div className="grid grid-cols-2 gap-2">
-              {item.images.map((img, i) => (
-                <ClientPhoto
-                  key={img.id}
-                  src={`/api/client/file/image/${img.id}`}
-                  alt={`${item.name}${item.color ? `, ${item.color}` : ''}${i > 0 ? `, view ${i + 1}` : ''}`}
-                  className="w-full aspect-square object-contain bg-mist"
-                />
-              ))}
-            </div>
+            <ClientGallery
+              className="grid grid-cols-2 gap-2"
+              photos={item.images.map((img, i) => ({
+                src: `/api/client/file/image/${img.id}`,
+                alt: `${item.name}${item.color ? `, ${item.color}` : ''}${i > 0 ? `, view ${i + 1}` : ''}`,
+              }))}
+            />
             <div>
               <h2 className="text-xl">{item.name}</h2>
               <p className="text-sm text-charcoal/70">
