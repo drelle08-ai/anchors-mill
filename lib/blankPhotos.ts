@@ -16,7 +16,7 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'faith--t-shirt-shaka-wear-white': '/products/blanks/faith-tshirt-white.png',
   'faith--t-shirt-shaka-wear-active-black': '/products/blanks/faith-tshirt-black.png',
   'faith--t-shirt-shaka-wear-active-charcoal': '/products/blanks/faith-tshirt-charcoal.webp',
-  'faith--t-shirt-shaka-wear-active-heather-gray': '/products/blanks/faith-tshirt-charcoal.webp',
+  'faith--t-shirt-shaka-wear-active-heather-gray': '/products/blanks/faith--t-shirt-heather-gray.webp',
   'faith--t-shirt-shaka-wear-active-khaki': '/products/blanks/faith--t-shirt-shaka-wear-active-khaki.webp',
   'faith--t-shirt-shaka-wear-active-white': '/products/blanks/faith-tshirt-white.png',
   'faith--long-sleeve-port-company-black': '/products/blanks/faith--long-sleeve-port-company-black.png',
@@ -34,7 +34,7 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'faith--hoodie-shaka-wear-fleece-heather-gray': '/products/blanks/faith--hoodie-shaka-wear-fleece-heather-gray.webp',
   'faith--t-shirt-shaka-wear-super-max-charcoal': '/products/blanks/faith-tshirt-charcoal.webp',
   'faith--t-shirt-shaka-wear-super-max-green': '/products/blanks/faith-tshirt-green.webp',
-  'faith--t-shirt-shaka-wear-super-max-heather-gray': '/products/blanks/faith-tshirt-charcoal.webp',
+  'faith--t-shirt-shaka-wear-super-max-heather-gray': '/products/blanks/faith--t-shirt-heather-gray.webp',
   'faith--t-shirt-shaka-wear-super-max-purple': '/products/blanks/faith--t-shirt-shaka-wear-super-max-purple.png',
   'faith--t-shirt-shaka-wear-super-max-royal': '/products/blanks/faith-tshirt-royal.webp',
   'faith--t-shirt-shaka-wear-super-max-white': '/products/blanks/faith-tshirt-white.png',
@@ -143,6 +143,14 @@ export const MODEL_PHOTOS: Record<string, string[]> = {
   'faith--t-shirt-comfort-colors-gray': [
     '/products/models/faith--t-shirt-comfort-colors-gray-front.webp',
     '/products/models/faith--t-shirt-comfort-colors-gray-side.webp',
+  ],
+  'faith--t-shirt-shaka-wear-active-heather-gray': [
+    '/products/models/faith--t-shirt-heather-gray-front.webp',
+    '/products/models/faith--t-shirt-heather-gray-side.webp',
+  ],
+  'faith--t-shirt-shaka-wear-super-max-heather-gray': [
+    '/products/models/faith--t-shirt-heather-gray-front.webp',
+    '/products/models/faith--t-shirt-heather-gray-side.webp',
   ],
   'faith--t-shirt-shaka-wear-active-charcoal': [
     '/products/models/faith--t-shirt-charcoal-front.webp',
