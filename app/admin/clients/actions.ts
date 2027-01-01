@@ -237,3 +237,31 @@ export async function replyAction(formData: FormData) {
   revalidatePath(`/admin/clients/${pageId}`)
   back(pageId, 'ok', `Reply sent.${emailNote(emailed)}`)
 }
+
+/** A custom email to the client. Replies go to the first owner address. Also kept in the page's messages. */
+export async function emailClientAction(formData: FormData) {
+  requireOwner()
+  const pageId = text(formData, 'pageId')
+  const subject = text(formData, 'subject')
+  const body = text(formData, 'body')
+  if (!subject || subject.length > 150) back(pageId, 'error', 'Add a subject (up to 150 characters).')
+  if (!body || body.length > 5000) back(pageId, 'error', 'Write the email (up to 5,000 characters).')
+
+  const page = await prisma.clientPage.findUnique({ where: { id: pageId }, select: { slug: true, clientName: true, clientEmail: true } })
+  if (!page) redirect('/admin/clients')
+
+  const owner = process.env.QUOTE_NOTIFY_EMAIL?.split(',').map((s) => s.trim()).find(Boolean)
+  const sent = await sendEmail({
+    to: page.clientEmail,
+    subject,
+    replyTo: owner,
+    text: `Hi ${page.clientName},\n\n${body}\n\nYour page: ${originNow()}/client/${page.slug}\n\nAnchor's Mill`,
+  })
+  if (!sent) back(pageId, 'error', 'The email could not be sent. Check the email settings, then try again.')
+
+  await prisma.clientMessage.create({
+    data: { pageId, fromClient: false, body: `Email sent: ${subject}\n\n${body}` },
+  })
+  revalidatePath(`/admin/clients/${pageId}`)
+  back(pageId, 'ok', 'Email sent to the client.')
+}

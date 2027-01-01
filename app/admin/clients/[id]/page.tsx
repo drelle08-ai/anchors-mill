@@ -10,6 +10,7 @@ import {
   changePasswordAction,
   deleteItemAction,
   deletePageAction,
+  emailClientAction,
   extendPageAction,
   replyAction,
   updateItemAction,
@@ -180,6 +181,21 @@ export default async function ClientPageAdmin({
               </div>
             ))}
           </div>
+          <form action={emailClientAction} className={`${box} grid gap-3`}>
+            <h3 className="text-xl">Email the client</h3>
+            <p className="text-sm text-charcoal/70">Sends to {page.clientEmail} with a link to this page. Replies go to your owners&rsquo; address. The email is also saved in the messages above.</p>
+            <input type="hidden" name="pageId" value={page.id} />
+            <label className="block">
+              <span className={`block mb-1 ${label}`}>Subject</span>
+              <input name="subject" required maxLength={150} className={field} />
+            </label>
+            <label className="block">
+              <span className={`block mb-1 ${label}`}>Message</span>
+              <textarea name="body" required rows={5} maxLength={5000} className={field} />
+            </label>
+            <div><button className={button}>Send email</button></div>
+          </form>
+
           <form action={replyAction} encType="multipart/form-data" className={`${box} grid gap-3`}>
             <input type="hidden" name="pageId" value={page.id} />
             <label className="block">
