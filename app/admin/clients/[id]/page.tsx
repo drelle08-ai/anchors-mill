@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db'
 import { isAdmin } from '@/lib/admin-auth'
 import { CLIENT_LINK_DAYS } from '@/lib/clientPages'
 import { formatPrice } from '@/lib/products'
+import { blankBrandsFor } from '@/lib/clientBrands'
 import {
   addItemAction,
   changePasswordAction,
@@ -13,6 +14,7 @@ import {
   deletePageAction,
   emailClientAction,
   extendPageAction,
+  saveOptionsAction,
   replyAction,
   updateItemAction,
   updatePageAction,
@@ -51,6 +53,7 @@ export default async function ClientPageAdmin({
         select: {
           id: true, name: true, garment: true, brand: true, color: true, description: true, priceCents: true,
           images: { orderBy: { sortOrder: 'asc' }, select: { id: true } },
+          options: { orderBy: { sortOrder: 'asc' }, select: { brand: true, priceCents: true } },
         },
       },
       messages: {
@@ -60,6 +63,7 @@ export default async function ClientPageAdmin({
     },
   })
   if (!page) notFound()
+  const brandOffers = await Promise.all(page.items.map((i) => blankBrandsFor(i.garment, i.color ?? '')))
 
   const expired = page.expiresAt.getTime() <= Date.now()
 
@@ -149,6 +153,49 @@ export default async function ClientPageAdmin({
               <button className="text-xs text-red-700 underline">Remove &ldquo;{item.name}&rdquo; ({formatPrice(item.priceCents)})</button>
             </form>
           ))}
+
+          <h2 className="text-2xl">Brand options</h2>
+          {page.items.map((item, i) => {
+            const offers = brandOffers[i]
+            return (
+              <form key={`options-${item.id}`} action={saveOptionsAction} className={`${box} space-y-3`}>
+                <h3 className="text-xl">Brands for &ldquo;{item.name}&rdquo;</h3>
+                <p className="text-sm text-charcoal/70">
+                  Tick the brands the client can choose. They come from blank stock for {item.garment}
+                  {item.color ? `, ${item.color}` : ''}, in stock or not. Prices start from the Blank prices list.
+                </p>
+                <input type="hidden" name="pageId" value={page.id} />
+                <input type="hidden" name="itemId" value={item.id} />
+                {!item.color ? (
+                  <p className="text-sm text-charcoal/70">Add a color to this mockup to see its brands.</p>
+                ) : offers.length === 0 ? (
+                  <p className="text-sm text-charcoal/70">No brands in blank stock for this garment and color.</p>
+                ) : (
+                  offers.map((o) => {
+                    const saved = item.options.find((x) => x.brand === o.brand)
+                    const cents = saved ? saved.priceCents : o.priceCents
+                    return (
+                      <div key={o.brand} className="flex flex-wrap items-center gap-4">
+                        <label className="flex items-center gap-2 min-w-[220px]">
+                          <input type="checkbox" name="brands" value={o.brand} defaultChecked={!!saved} />
+                          {o.brand}
+                        </label>
+                        <label className="flex items-center gap-2 text-sm">
+                          Price $
+                          <input
+                            name={`price:${o.brand}`}
+                            defaultValue={cents ? (cents / 100).toString() : ''}
+                            className="w-28 border border-charcoal/30 bg-white px-2 py-1"
+                          />
+                        </label>
+                      </div>
+                    )
+                  })
+                )}
+                <div><button className={button}>Save brand options</button></div>
+              </form>
+            )
+          })}
 
           <form action={addItemAction} encType="multipart/form-data" className={`${box} grid gap-3 md:grid-cols-2`}>
             <h3 className="md:col-span-2 text-xl">Add a mockup</h3>

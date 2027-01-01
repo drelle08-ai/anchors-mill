@@ -252,6 +252,7 @@ model ClientItem {
   sortOrder   Int         @default(0)
   createdAt   DateTime    @default(now())
   images      ClientItemImage[]
+  options     ClientItemOption[]
 
   @@index([pageId])
 }
@@ -281,4 +282,17 @@ model ClientMessage {
   createdAt   DateTime    @default(now())
 
   @@index([pageId, createdAt])
+}
+
+/// A brand the client can choose for a mockup, with its price per piece.
+model ClientItemOption {
+  id         String     @id @default(cuid())
+  itemId     String
+  item       ClientItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  brand      String
+  priceCents Int
+  sortOrder  Int        @default(0)
+  createdAt  DateTime   @default(now())
+
+  @@unique([itemId, brand])
 }
