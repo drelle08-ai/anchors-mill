@@ -9,7 +9,19 @@ export type ClientPhotoItem = { src: string; alt: string }
  * In that view: Left/Right arrow keys (or the on-screen arrows) step through this mockup's
  * photos, Escape or a click on the backdrop closes it.
  */
-export function ClientGallery({ photos, className }: { photos: ClientPhotoItem[]; className?: string }) {
+export function ClientGallery({
+  photos,
+  className,
+  thumbClassName = 'w-full aspect-square object-contain bg-mist',
+  firstFullWidth = false,
+}: {
+  photos: ClientPhotoItem[]
+  className?: string
+  /** Classes for each thumbnail image. */
+  thumbClassName?: string
+  /** Show the first photo across the full width of a two-column grid. */
+  firstFullWidth?: boolean
+}) {
   const [index, setIndex] = useState<number | null>(null)
   const open = index !== null
   const count = photos.length
@@ -38,9 +50,9 @@ export function ClientGallery({ photos, className }: { photos: ClientPhotoItem[]
             type="button"
             onClick={() => setIndex(i)}
             aria-label={`View larger: ${p.alt}`}
-            className="block w-full cursor-zoom-in"
+            className={`block w-full cursor-zoom-in${firstFullWidth && i === 0 ? ' col-span-2' : ''}`}
           >
-            <img src={p.src} alt={p.alt} className="w-full aspect-square object-contain bg-mist" />
+            <img src={p.src} alt={p.alt} className={thumbClassName} />
           </button>
         ))}
       </div>
