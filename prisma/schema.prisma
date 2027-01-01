@@ -11,20 +11,20 @@ datasource db {
 }
 
 model User {
-  id        Int       @id @default(autoincrement())
-  email     String    @unique
-  username  String    @unique
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  username  String   @unique
   password  String
   fullName  String?
-  role      String    @default("CUSTOMER") // ADMIN or CUSTOMER
-  status    String    @default("ACTIVE") // ACTIVE or INACTIVE
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  role      String   @default("CUSTOMER") // ADMIN or CUSTOMER
+  status    String   @default("ACTIVE") // ACTIVE or INACTIVE
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Relations
-  projects  Project[]
-  images    Image[]
-  comments  Comment[]
+  projects       Project[]
+  images         Image[]
+  comments       Comment[]
   colorFavorites ColorFavorite[]
 
   @@index([email])
@@ -32,69 +32,69 @@ model User {
 }
 
 model Project {
-  id          Int       @id @default(autoincrement())
+  id          Int      @id @default(autoincrement())
   customerId  Int
-  customer    User      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customer    User     @relation(fields: [customerId], references: [id], onDelete: Cascade)
   name        String
   description String?
-  status      String    @default("ACTIVE") // ACTIVE, ARCHIVED, COMPLETED
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  status      String   @default("ACTIVE") // ACTIVE, ARCHIVED, COMPLETED
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   // Relations
-  images      Image[]
+  images Image[]
 
   @@index([customerId])
   @@index([status])
 }
 
 model Image {
-  id           Int       @id @default(autoincrement())
+  id           Int      @id @default(autoincrement())
   projectId    Int
-  project      Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   uploadedById Int
-  uploadedBy   User      @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
   blobUrl      String
-  blobId       String    @unique
+  blobId       String   @unique
   filename     String
   fileSize     Int?
   mimeType     String?
   width        Int?
   height       Int?
-  version      Int       @default(1)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  version      Int      @default(1)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   // Relations
-  comments     Comment[]
+  comments Comment[]
 
   @@index([projectId])
   @@index([uploadedById])
 }
 
 model Comment {
-  id        Int       @id @default(autoincrement())
+  id        Int      @id @default(autoincrement())
   imageId   Int
-  image     Image     @relation(fields: [imageId], references: [id], onDelete: Cascade)
+  image     Image    @relation(fields: [imageId], references: [id], onDelete: Cascade)
   userId    Int
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   content   String
   positionX Decimal?
   positionY Decimal?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([imageId])
   @@index([userId])
 }
 
 model ColorFavorite {
-  id        Int       @id @default(autoincrement())
+  id        Int      @id @default(autoincrement())
   userId    Int
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   colorHex  String
   colorName String?
-  createdAt DateTime  @default(now())
+  createdAt DateTime @default(now())
 
   @@unique([userId, colorHex])
   @@index([userId])
@@ -214,4 +214,59 @@ model BlankPrice {
   key        String   @id
   priceCents Int
   updatedAt  DateTime @updatedAt
+}
+
+// ---- Private client pages (shared by link + password) ----
+
+/// One private page for one client: the mockups we show them, their messages, and when the link ends.
+model ClientPage {
+  id           String          @id @default(cuid())
+  slug         String          @unique
+  title        String
+  clientName   String
+  /// Where update emails go. Never shown on the page.
+  clientEmail  String
+  intro        String?
+  /// scrypt hash of the page password: "salt:hash" (hex).
+  passwordHash String
+  expiresAt    DateTime
+  createdAt    DateTime        @default(now())
+  items        ClientItem[]
+  messages     ClientMessage[]
+
+  @@index([expiresAt])
+}
+
+/// A mockup on a client page: a photo, the garment and color, and the price we set for it.
+model ClientItem {
+  id          String     @id @default(cuid())
+  pageId      String
+  page        ClientPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  name        String
+  garment     String
+  brand       String?
+  color       String?
+  description String?
+  /// Our price in cents before the 2XL and 3XL upcharge.
+  priceCents  Int
+  imageType   String
+  imageData   Bytes
+  sortOrder   Int        @default(0)
+  createdAt   DateTime   @default(now())
+
+  @@index([pageId])
+}
+
+/// A message on a client page: from the client (with an optional picture) or from us.
+model ClientMessage {
+  id         String     @id @default(cuid())
+  pageId     String
+  page       ClientPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  fromClient Boolean
+  body       String
+  imageType  String?
+  imageData  Bytes?
+  createdAt  DateTime   @default(now())
+
+  @@index([pageId, createdAt])
 }

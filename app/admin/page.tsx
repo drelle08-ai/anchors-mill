@@ -40,6 +40,7 @@ export default async function AdminPage({ searchParams }: { searchParams: { erro
         <a href="#blanks" className={pill}>Blank stock</a>
         <a href="/admin/invoices" className={pill}>Invoices</a>
         <a href="/admin/prices" className={pill}>Blank prices</a>
+        <a href="/admin/clients" className={pill}>Client pages</a>
         <a href="#requests" className={pill}>Quote requests{newCount ? ` (${newCount} new)` : ''}</a>
       </nav>
 
