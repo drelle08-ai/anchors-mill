@@ -8,7 +8,7 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'faith--t-shirt-bella-canvas-black': '/products/blanks/faith-tshirt-black.png',
   'faith--t-shirt-comfort-colors-black': '/products/blanks/faith-tshirt-black.png',
   'faith--t-shirt-comfort-colors-gray': '/products/blanks/faith--t-shirt-comfort-colors-gray.webp',
-  'faith--t-shirt-gildan-off-white': '/products/blanks/faith-tshirt-white.png',
+  'faith--t-shirt-gildan-white': '/products/blanks/faith-tshirt-white.png',
   'faith--t-shirt-next-level-apparel-sand': '/products/blanks/faith-tshirt-white.png',
   'faith--t-shirt-port-company-black': '/products/blanks/faith-tshirt-black.png',
   'faith--t-shirt-shaka-wear-khaki': '/products/blanks/faith--t-shirt-shaka-wear-khaki.webp',
@@ -168,7 +168,7 @@ export const MODEL_PHOTOS: Record<string, string[]> = {
     '/products/models/faith--t-shirt-khaki-front.webp',
     '/products/models/faith--t-shirt-khaki-side.webp',
   ],
-  'faith--t-shirt-gildan-off-white': [
+  'faith--t-shirt-gildan-white': [
     '/products/models/faith--t-shirt-white-front.webp',
     '/products/models/faith--t-shirt-white-side.webp',
   ],
