@@ -65,7 +65,10 @@ export default async function ClientPage({
     prisma.clientItem.findMany({
       where: { pageId: page.id },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-      select: { id: true, name: true, garment: true, brand: true, color: true, description: true, priceCents: true },
+      select: {
+        id: true, name: true, garment: true, brand: true, color: true, description: true, priceCents: true,
+        images: { orderBy: { sortOrder: 'asc' }, select: { id: true } },
+      },
     }),
     prisma.clientMessage.findMany({
       where: { pageId: page.id },
@@ -96,11 +99,16 @@ export default async function ClientPage({
         {items.length === 0 && <p className="text-charcoal/70">Your mockups will appear here soon.</p>}
         {items.map((item) => (
           <article key={item.id} className="bg-white border border-charcoal/15 p-5 space-y-4">
-            <img
-              src={`/api/client/file/item/${item.id}`}
-              alt={`${item.name}${item.color ? `, ${item.color}` : ''}`}
-              className="w-full aspect-square object-contain bg-mist"
-            />
+            <div className="grid grid-cols-2 gap-2">
+              {item.images.map((img, i) => (
+                <img
+                  key={img.id}
+                  src={`/api/client/file/image/${img.id}`}
+                  alt={`${item.name}${item.color ? `, ${item.color}` : ''}${i > 0 ? `, view ${i + 1}` : ''}`}
+                  className="w-full aspect-square object-contain bg-mist"
+                />
+              ))}
+            </div>
             <div>
               <h2 className="text-xl">{item.name}</h2>
               <p className="text-sm text-charcoal/70">

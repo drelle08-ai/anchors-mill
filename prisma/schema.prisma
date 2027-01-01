@@ -220,8 +220,8 @@ model BlankPrice {
 
 /// One private page for one client: the mockups we show them, their messages, and when the link ends.
 model ClientPage {
-  id           String          @id @default(cuid())
-  slug         String          @unique
+  id           String       @id @default(cuid())
+  slug         String       @unique
   title        String
   clientName   String
   /// Where update emails go. Never shown on the page.
@@ -230,18 +230,18 @@ model ClientPage {
   /// scrypt hash of the page password: "salt:hash" (hex).
   passwordHash String
   expiresAt    DateTime
-  createdAt    DateTime        @default(now())
+  createdAt    DateTime     @default(now())
   items        ClientItem[]
   messages     ClientMessage[]
 
   @@index([expiresAt])
 }
 
-/// A mockup on a client page: a photo, the garment and color, and the price we set for it.
+/// A mockup on a client page: its name, garment, color, price per piece and up to 5 photos.
 model ClientItem {
-  id          String     @id @default(cuid())
+  id          String      @id @default(cuid())
   pageId      String
-  page        ClientPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  page        ClientPage  @relation(fields: [pageId], references: [id], onDelete: Cascade)
   name        String
   garment     String
   brand       String?
@@ -249,24 +249,36 @@ model ClientItem {
   description String?
   /// Our price in cents before the 2XL and 3XL upcharge.
   priceCents  Int
-  imageType   String
-  imageData   Bytes
-  sortOrder   Int        @default(0)
-  createdAt   DateTime   @default(now())
+  sortOrder   Int         @default(0)
+  createdAt   DateTime    @default(now())
+  images      ClientItemImage[]
 
   @@index([pageId])
 }
 
+/// One photo of a mockup (JPG, PNG or WebP).
+model ClientItemImage {
+  id          String      @id @default(cuid())
+  itemId      String
+  item        ClientItem  @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  imageType   String
+  imageData   Bytes
+  sortOrder   Int         @default(0)
+  createdAt   DateTime    @default(now())
+
+  @@index([itemId])
+}
+
 /// A message on a client page: from the client (with an optional picture) or from us.
 model ClientMessage {
-  id         String     @id @default(cuid())
-  pageId     String
-  page       ClientPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
-  fromClient Boolean
-  body       String
-  imageType  String?
-  imageData  Bytes?
-  createdAt  DateTime   @default(now())
+  id          String      @id @default(cuid())
+  pageId      String
+  page        ClientPage  @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  fromClient  Boolean
+  body        String
+  imageType   String?
+  imageData   Bytes?
+  createdAt   DateTime    @default(now())
 
   @@index([pageId, createdAt])
 }
