@@ -33,7 +33,7 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'faith--hoodie-shaka-wear-fleece-charcoal': '/products/blanks/faith--hoodie-shaka-wear-fleece-charcoal.webp',
   'faith--hoodie-shaka-wear-fleece-heather-gray': '/products/blanks/faith--hoodie-shaka-wear-fleece-heather-gray.webp',
   'faith--t-shirt-shaka-wear-super-max-charcoal': '/products/blanks/faith-tshirt-charcoal.webp',
-  'faith--t-shirt-shaka-wear-super-max-green': '/products/blanks/faith-tshirt-green.webp',
+  'faith--t-shirt-shaka-wear-super-max-green': '/products/blanks/faith--t-shirt-green.webp',
   'faith--t-shirt-shaka-wear-super-max-heather-gray': '/products/blanks/faith--t-shirt-heather-gray.webp',
   'faith--t-shirt-shaka-wear-super-max-purple': '/products/blanks/faith--t-shirt-shaka-wear-super-max-purple.png',
   'faith--t-shirt-shaka-wear-super-max-royal': '/products/blanks/faith-tshirt-royal.webp',
@@ -143,6 +143,10 @@ export const MODEL_PHOTOS: Record<string, string[]> = {
   'faith--t-shirt-comfort-colors-gray': [
     '/products/models/faith--t-shirt-comfort-colors-gray-front.webp',
     '/products/models/faith--t-shirt-comfort-colors-gray-side.webp',
+  ],
+  'faith--t-shirt-shaka-wear-super-max-green': [
+    '/products/models/faith--t-shirt-green-front.webp',
+    '/products/models/faith--t-shirt-green-side.webp',
   ],
   'faith--t-shirt-shaka-wear-active-heather-gray': [
     '/products/models/faith--t-shirt-heather-gray-front.webp',
