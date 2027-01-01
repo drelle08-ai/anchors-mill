@@ -7,6 +7,7 @@ import { getShopItem, getShopItems, type ShopItem } from '@/lib/blankShop'
 import { SHIPPING_FLAT_RATE, formatPrice, type Product } from '@/lib/products'
 import { blankTitle } from '@/lib/shop'
 import { blankDescription } from '@/lib/blankDescriptions'
+import { ClientGallery } from '@/components/ClientPhoto'
 
 // Stock changes with every sale, so this page is built on each visit.
 export const dynamic = 'force-dynamic'
@@ -49,17 +50,16 @@ export default async function ProductPage({ params }: { params: { id: string } }
           </Link>
 
           <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-16">
-            <div className="self-start space-y-6">
-              <div className="bg-mist flex items-center justify-center p-10 aspect-square">
-                <img src={photo} alt={item.designName} className="max-w-full max-h-full object-contain" />
-              </div>
-              {item.models.length > 0 && (
-                <div className="grid grid-cols-2 gap-4">
-                  {item.models.map((src, i) => (
-                    <img key={src} src={src} alt={`${item.designName}, model photo ${i + 1}`} className="w-full bg-mist object-cover" />
-                  ))}
-                </div>
-              )}
+            <div className="self-start">
+              <ClientGallery
+                className="grid grid-cols-2 gap-4"
+                firstFullWidth
+                thumbClassName="w-full aspect-[4/5] object-contain bg-mist"
+                photos={[
+                  { src: photo, alt: item.designName },
+                  ...item.models.map((src, i) => ({ src, alt: `${item.designName}, model photo ${i + 1}` })),
+                ]}
+              />
             </div>
 
             <div>
