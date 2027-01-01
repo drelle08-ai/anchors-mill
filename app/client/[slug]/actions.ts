@@ -41,6 +41,13 @@ export async function buyAction(formData: FormData) {
     redirect(`/client/${slug}?error=order`)
   }
 
+  // A mockup with brand options needs one of them chosen; its price is the option's price.
+  const optionId = text(formData, 'optionId')
+  const option = optionId ? await prisma.clientItemOption.findFirst({ where: { id: optionId, itemId: item.id } }) : null
+  const hasOptions = (await prisma.clientItemOption.count({ where: { itemId: item.id } })) > 0
+  if (hasOptions && !option) redirect(`/client/${slug}?error=order`)
+  const unitCents = option ? option.priceCents : item.priceCents
+
   const origin = originFrom(headers())
   let url: string | null = null
   try {
@@ -51,10 +58,10 @@ export async function buyAction(formData: FormData) {
           quantity,
           price_data: {
             currency: 'usd',
-            unit_amount: item.priceCents + sizeUpcharge(size),
+            unit_amount: unitCents + sizeUpcharge(size),
             product_data: {
-              name: `${item.name} (${size})`,
-              description: [item.garment, item.brand, item.color].filter(Boolean).join(' · '),
+              name: `${item.name}${option ? ` · ${option.brand}` : ''} (${size})`,
+              description: [item.garment, option ? option.brand : item.brand, item.color].filter(Boolean).join(' · '),
             },
           },
         },
@@ -73,7 +80,7 @@ export async function buyAction(formData: FormData) {
       phone_number_collection: { enabled: true },
       allow_promotion_codes: true,
       // Custom orders are not taken from blank stock, so the stock metadata is left out on purpose.
-      metadata: { client_page: page.slug, client_item: item.id, size },
+      metadata: { client_page: page.slug, client_item: item.id, client_option: option?.id ?? '', size },
       success_url: `${origin}/shop/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/client/${slug}`,
       integration_identifier: 'anchors-mill-shop-kqvhtmrz',

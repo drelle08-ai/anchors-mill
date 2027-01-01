@@ -6,6 +6,7 @@ import { prisma } from '@/lib/db'
 import { isAdmin } from '@/lib/admin-auth'
 import { CLIENT_LINK_DAYS, IMAGE_TYPES, MAX_UPLOAD_BYTES, expiryFromNow, hashPassword, validSlug } from '@/lib/clientPages'
 import { sendEmail } from '@/lib/email'
+import { blankBrandsFor } from '@/lib/clientBrands'
 
 const LIVE_ORIGIN = 'https://www.anchorsmillclothing.com'
 const MAX_PHOTOS = 5
@@ -302,4 +303,34 @@ export async function emailClientAction(formData: FormData) {
   })
   revalidatePath(`/admin/clients/${pageId}`)
   back(pageId, 'ok', 'Email sent to the client.')
+}
+
+/** Saves which brands a client can choose for a mockup, and their prices. Only brands in blank stock for its garment and color are accepted. */
+export async function saveOptionsAction(formData: FormData) {
+  requireOwner()
+  const pageId = text(formData, 'pageId')
+  const itemId = text(formData, 'itemId')
+  const item = await prisma.clientItem.findFirst({ where: { id: itemId, pageId }, select: { garment: true, color: true } })
+  if (!item) back(pageId, 'error', 'That mockup was not found.')
+
+  const offered = new Set((await blankBrandsFor(item.garment, item.color ?? '')).map((o) => o.brand))
+  const chosen = [...new Set(formData.getAll('brands').map(String))].filter((b) => offered.has(b))
+  const rows = chosen.map((brand, i) => {
+    const cents = dollarsToCents(String(formData.get(`price:${brand}`) ?? ''))
+    if (cents === null) back(pageId, 'error', `Add a price for ${brand}.`)
+    return { itemId, brand, priceCents: cents, sortOrder: i }
+  })
+
+  await prisma.$transaction([
+    prisma.clientItemOption.deleteMany({ where: { itemId } }),
+    prisma.clientItemOption.createMany({ data: rows }),
+  ])
+  revalidatePath(`/admin/clients/${pageId}`)
+  back(
+    pageId,
+    'ok',
+    rows.length > 0
+      ? `Brand options saved (${rows.length}).`
+      : "Brand options cleared. The client will see the mockup's own brand and price.",
+  )
 }

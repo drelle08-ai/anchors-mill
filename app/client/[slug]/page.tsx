@@ -6,6 +6,8 @@ import { findClientPage, hasClientAccess, isExpired } from '@/lib/clientPages'
 import { SHIPPING_FLAT_RATE, formatPrice, sizeUpcharge } from '@/lib/products'
 import { SHOP_SIZES } from '@/lib/shop'
 import { buyAction, sendMessageAction, unlockAction } from './actions'
+import { BrandPicker } from '@/components/BrandPicker'
+import { blankDescription } from '@/lib/blankDescriptions'
 import { ClientPhoto } from '@/components/ClientPhoto'
 
 export const dynamic = 'force-dynamic'
@@ -69,6 +71,7 @@ export default async function ClientPage({
       select: {
         id: true, name: true, garment: true, brand: true, color: true, description: true, priceCents: true,
         images: { orderBy: { sortOrder: 'asc' }, select: { id: true } },
+        options: { orderBy: { sortOrder: 'asc' }, select: { id: true, brand: true, priceCents: true } },
       },
     }),
     prisma.clientMessage.findMany({
@@ -113,12 +116,12 @@ export default async function ClientPage({
             <div>
               <h2 className="text-xl">{item.name}</h2>
               <p className="text-sm text-charcoal/70">
-                {[item.garment, item.brand, item.color].filter(Boolean).join(' · ')}
+                {[item.garment, item.options.length ? null : item.brand, item.color].filter(Boolean).join(' · ')}
               </p>
               {item.description && <p className="mt-2 text-sm text-charcoal/80 whitespace-pre-wrap">{item.description}</p>}
-              <p className="mt-2 font-medium">{formatPrice(item.priceCents)} each</p>
+              {item.options.length === 0 && <p className="mt-2 font-medium">{formatPrice(item.priceCents)} each</p>}
             </div>
-            <form action={buyAction} className="grid grid-cols-[1fr_90px] gap-3 items-end">
+            <form action={buyAction} className="space-y-3">
               <input type="hidden" name="slug" value={page.slug} />
               <input type="hidden" name="itemId" value={item.id} />
               <label className="block">
@@ -131,11 +134,23 @@ export default async function ClientPage({
                   ))}
                 </select>
               </label>
-              <label className="block">
-                <span className={`block mb-1 ${label}`}>Qty</span>
-                <input name="quantity" type="number" min={1} max={10} defaultValue={1} required className={field} />
-              </label>
-              <button className={`${button} col-span-2`}>Buy now</button>
+              {item.options.length > 0 && (
+                <BrandPicker
+                  options={item.options.map((o) => ({
+                    id: o.id,
+                    brand: o.brand,
+                    price: `${formatPrice(o.priceCents)} each`,
+                    description: blankDescription(item.garment, o.brand) ?? '',
+                  }))}
+                />
+              )}
+              <div className="grid grid-cols-[90px_1fr] gap-3 items-end">
+                <label className="block">
+                  <span className={`block mb-1 ${label}`}>Qty</span>
+                  <input name="quantity" type="number" min={1} max={10} defaultValue={1} required className={field} />
+                </label>
+                <button className={button}>Buy now</button>
+              </div>
             </form>
           </article>
         ))}
