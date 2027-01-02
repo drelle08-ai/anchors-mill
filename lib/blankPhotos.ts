@@ -156,6 +156,22 @@ export const MODEL_PHOTOS: Record<string, string[]> = {
     '/products/models/faith--t-shirt-green-front.webp',
     '/products/models/faith--t-shirt-green-side.webp',
   ],
+  'jesus-over-everything--t-shirt-bella-canvas-black': [
+    '/products/models/jesus-over-everything--t-shirt-black-front.webp',
+    '/products/models/jesus-over-everything--t-shirt-black-side.webp',
+  ],
+  'jesus-over-everything--t-shirt-comfort-colors-black': [
+    '/products/models/jesus-over-everything--t-shirt-black-front.webp',
+    '/products/models/jesus-over-everything--t-shirt-black-side.webp',
+  ],
+  'jesus-over-everything--t-shirt-port-company-black': [
+    '/products/models/jesus-over-everything--t-shirt-black-front.webp',
+    '/products/models/jesus-over-everything--t-shirt-black-side.webp',
+  ],
+  'jesus-over-everything--t-shirt-shaka-wear-active-black': [
+    '/products/models/jesus-over-everything--t-shirt-black-front.webp',
+    '/products/models/jesus-over-everything--t-shirt-black-side.webp',
+  ],
   'faith--long-sleeve-shaka-wear-black': [
     '/products/models/faith--long-sleeve-black-front.webp',
     '/products/models/faith--long-sleeve-black-side.webp',
