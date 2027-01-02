@@ -156,6 +156,22 @@ export const MODEL_PHOTOS: Record<string, string[]> = {
     '/products/models/faith--t-shirt-green-front.webp',
     '/products/models/faith--t-shirt-green-side.webp',
   ],
+  'jesus-over-everything--t-shirt-gildan-white': [
+    '/products/models/jesus-over-everything--t-shirt-white-front.webp',
+    '/products/models/jesus-over-everything--t-shirt-white-side.webp',
+  ],
+  'jesus-over-everything--t-shirt-shaka-wear-white': [
+    '/products/models/jesus-over-everything--t-shirt-white-front.webp',
+    '/products/models/jesus-over-everything--t-shirt-white-side.webp',
+  ],
+  'jesus-over-everything--t-shirt-shaka-wear-active-white': [
+    '/products/models/jesus-over-everything--t-shirt-white-front.webp',
+    '/products/models/jesus-over-everything--t-shirt-white-side.webp',
+  ],
+  'jesus-over-everything--t-shirt-shaka-wear-super-max-white': [
+    '/products/models/jesus-over-everything--t-shirt-white-front.webp',
+    '/products/models/jesus-over-everything--t-shirt-white-side.webp',
+  ],
   'jesus-over-everything--t-shirt-comfort-colors-gray': [
     '/products/models/jesus-over-everything--t-shirt-gray-front.webp',
     '/products/models/jesus-over-everything--t-shirt-gray-side.webp',
