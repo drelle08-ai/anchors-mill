@@ -23,7 +23,7 @@ export const BLANK_PHOTOS: Record<string, string> = {
   'faith--long-sleeve-shaka-wear-black': '/products/blanks/faith--long-sleeve-shaka-wear-black.png',
   'faith--long-sleeve-shaka-wear-active-black': '/products/blanks/faith--long-sleeve-shaka-wear-black.png',
   'faith--long-sleeve-shaka-wear-active-heather-gray': '/products/blanks/faith--long-sleeve-shaka-wear-active-heather-gray.webp',
-  'faith--long-sleeve-shaka-wear-super-max-charcoal': '/products/blanks/faith--long-sleeve-shaka-wear-super-max-charcoal.webp',
+  'faith--long-sleeve-shaka-wear-super-max-charcoal': '/products/blanks/faith--long-sleeve-charcoal.webp',
   'faith--long-sleeve-shaka-wear-super-max-heather-gray': '/products/blanks/faith--long-sleeve-shaka-wear-super-max-heather-gray.webp',
   'faith--sweatshirt-gildan-sand': '/products/blanks/faith--sweatshirt-gildan-sand.png',
   'faith--sweatshirt-gildan-white': '/products/blanks/faith--sweatshirt-gildan-white.png',
@@ -167,6 +167,10 @@ export const MODEL_PHOTOS: Record<string, string[]> = {
   'faith--long-sleeve-port-company-black': [
     '/products/models/faith--long-sleeve-black-front.webp',
     '/products/models/faith--long-sleeve-black-side.webp',
+  ],
+  'faith--long-sleeve-shaka-wear-super-max-charcoal': [
+    '/products/models/faith--long-sleeve-charcoal-front.webp',
+    '/products/models/faith--long-sleeve-charcoal-side.webp',
   ],
   'faith--long-sleeve-shaka-wear-active-heather-gray': [
     '/products/models/faith--long-sleeve-heather-gray-front.webp',
