@@ -156,6 +156,10 @@ export const MODEL_PHOTOS: Record<string, string[]> = {
     '/products/models/faith--t-shirt-green-front.webp',
     '/products/models/faith--t-shirt-green-side.webp',
   ],
+  'jesus-over-everything--t-shirt-shaka-wear-super-max-royal': [
+    '/products/models/jesus-over-everything--t-shirt-royal-front.webp',
+    '/products/models/jesus-over-everything--t-shirt-royal-side.webp',
+  ],
   'jesus-over-everything--t-shirt-shaka-wear-purple': [
     '/products/models/jesus-over-everything--t-shirt-purple-front.webp',
     '/products/models/jesus-over-everything--t-shirt-purple-side.webp',
